@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foam Cut AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#edf3f7;font-family:Arial,sans-serif}
+header{padding:22px;background:#172631;border-bottom:1px solid #30434e}
+h1{margin:0;color:#55d6a0;font-size:27px}
+header p{margin:7px 0 0;color:#a9bac4}
+main{max-width:1100px;margin:auto;padding:20px}
+.panel{background:#1a2934;border:1px solid #344854;border-radius:13px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 15px;color:#55d6a0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;color:#bdcbd3;font-size:13px;margin-bottom:7px}
+input{width:100%;padding:12px;border:1px solid #455b68;border-radius:8px;background:#101c25;color:white;font-size:16px}
+input[type=file]{font-size:13px}
+button{border:0;border-radius:8px;padding:13px 18px;background:#55d6a0;color:#10221b;font-weight:bold;cursor:pointer}
+button.secondary{background:#344854;color:white}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.preview{min-height:280px;background:#101820;border:1px dashed #526875;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:15px;overflow:hidden}
+.preview img{max-width:100%;max-height:420px;object-fit:contain}
+.empty{text-align:center;color:#91a5b1;line-height:1.7}
+.status{padding:12px;border-radius:8px;background:#263b43;color:#bcebd6;margin-top:12px;font-size:14px}
+.warning{background:#493a26;color:#ffdda0}
+small{color:#91a5b1}
+footer{text-align:center;color:#718894;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>✂ FOAM CUT AI</h1>
+<p>Подготовка чертежей для горячей резки пенопласта</p>
+</header>
+
+<main>
+<section class="panel">
+<h2>1. Загрузить чертёж</h2>
+<label for="file">Выбери векторный файл SVG</label>
+<input id="file" type="file" accept=".svg,image/svg+xml">
+<div id="fileStatus" class="status">Файл пока не загружен.</div>
+<small>DXF добавим на следующем этапе. Сейчас проверяем основу на SVG.</small>
+</section>
+
+<section class="panel">
+<h2>2. Размеры заготовки</h2>
+<div class="grid">
+<div>
+<label for="width">Ширина рабочего поля (мм)</label>
+<input id="width" type="number" value="2700" min="1">
+</div>
+<div>
+<label for="height">Высота рабочего поля (мм)</label>
+<input id="height" type="number" value="2000" min="1">
+</div>
+<div>
+<label for="thickness">Толщина пенопласта (мм)</label>
+<input id="thickness" type="number" value="100" min="1">
+</div>
+<div>
+<label for="kerf">Компенсация реза (мм)</label>
+<input id="kerf" type="number" value="0" min="0" step="0.1">
+</div>
+</div>
+<p><small>Компенсацию реза пока оставляем нулевой. Её нужно будет откалибровать на пробном образце.</small></p>
+</section>
+
+<section class="panel">
+<h2>3. Предварительный просмотр</h2>
+<div class="preview" id="preview">
+<div class="empty">Здесь появится твой чертёж.<br>Сначала загрузи SVG-файл.</div>
+</div>
+<div class="actions">
+<button id="reset" class="secondary" type="button">Очистить чертёж</button>
+</div>
+<div id="result" class="status warning">
+Пока нет данных для проверки.
+</div>
+</section>
+
+<section class="panel">
+<h2>4. Подготовка резки</h2>
+<div class="status">
+<strong>Следующие функции разрабатываются:</strong><br>
+• Автоматический вход и выход проволоки.<br>
+• Внутренние и внешние контуры.<br>
+• Выбор способа входа во внутренний контур.<br>
+• Симуляция движения проволоки.<br>
+• Проверка сложных участков.<br>
+• Экспорт файла для NcStudio после проверки формата PLT.
+</div>
+<div class="actions">
+<button disabled>Сформировать файл станка</button>
+</div>
+</section>
+</main>
+
+<footer>FOAM CUT AI · Первая версия интерфейса</footer>
+
+<script>
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+const fileStatus = document.getElementById('fileStatus');
+const result = document.getElementById('result');
+let currentUrl = null;
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  if (!file.name.toLowerCase().endsWith('.svg')) {
+    fileStatus.textContent = 'Пока поддерживаются только SVG-файлы.';
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(reader.result, 'image/svg+xml');
+
+    if (doc.querySelector('parsererror') ||
+        doc.documentElement.tagName.toLowerCase() !== 'svg') {
+      fileStatus.textContent = 'Ошибка: файл не удалось прочитать как SVG.';
+      return;
+    }
+
+    const svg = doc.documentElement;
+    const cleanSvg = svg.cloneNode(true);
+
+    cleanSvg.querySelectorAll('script, foreignObject').forEach(el => el.remove());
+    cleanSvg.querySelectorAll('*').forEach(el => {
+      [...el.attributes].forEach(attr => {
+        if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
+      });
+    });
+
+    const safeSvg = new XMLSerializer().serializeToString(cleanSvg);
+    const blob = new Blob([safeSvg], {type:'image/svg+xml'});
+    
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    currentUrl = URL.createObjectURL(blob);
+
+    preview.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = currentUrl;
+    img.alt = 'Предварительный просмотр чертежа';
+    preview.appendChild(img);
+
+    fileStatus.textContent = 'Загружен файл: ' + file.name;
+    result.textContent =
+      'Чертёж отображён. Геометрия контуров, масштаб и траектории резки пока не анализируются.';
+  };
+
+  reader.readAsText(file);
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  fileInput.value = '';
+  preview.innerHTML =
+    '<div class="empty">Здесь появится твой чертёж.<br>Сначала загрузи SVG-файл.</div>';
+  fileStatus.textContent = 'Файл пока не загружен.';
+  result.textContent = 'Пока нет данных для проверки.';
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = null;
+});
+</script>
+</body>
+</html>
