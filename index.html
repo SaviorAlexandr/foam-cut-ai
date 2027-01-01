@@ -1,275 +1,612 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Foam Cut AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foam Cut AI v2.3</title>
+<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
 <style>
-:root{--bg:#101820;--panel:#1a2934;--line:#344854;--green:#55d6a0;--muted:#a9bac4;--text:#edf3f7;--yellow:#ffdda0}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:22px;background:#172631;border-bottom:1px solid var(--line)}
-h1{margin:0;color:var(--green);font-size:27px}
-header p{margin:7px 0 0;color:var(--muted)}
-main{max-width:1100px;margin:auto;padding:20px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px}
-h2{font-size:18px;margin:0 0 15px;color:var(--green)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
-label{display:block;color:#bdcbd3;font-size:13px;margin-bottom:7px}
-input,select{width:100%;padding:12px;border:1px solid #455b68;border-radius:8px;background:#101c25;color:white;font-size:15px}
-input[type=file]{display:none}
-button{border:0;border-radius:8px;padding:12px 17px;background:var(--green);color:#10221b;font-weight:bold;cursor:pointer}
-button.secondary{background:#344854;color:white}
-button:disabled{opacity:.45;cursor:not-allowed}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.dropzone{border:2px dashed #526875;border-radius:12px;padding:28px 16px;text-align:center;background:#101820;cursor:pointer;transition:.2s}
-.dropzone.drag{border-color:var(--green);background:#17352d}
-.dropzone strong{display:block;font-size:17px;margin-bottom:7px}
-.dropzone span{color:var(--muted);font-size:13px;line-height:1.6}
-.preview{min-height:280px;background:#101820;border:1px dashed #526875;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:15px;overflow:auto}
-.preview img,.preview svg{max-width:100%;max-height:520px;object-fit:contain}
-.empty{text-align:center;color:#91a5b1;line-height:1.7}
-.status{padding:12px;border-radius:8px;background:#263b43;color:#bcebd6;margin-top:12px;font-size:14px;line-height:1.55}
-.warning{background:#493a26;color:var(--yellow)}
-.good{background:#1e4035;color:#bcebd6}
-.small{color:#91a5b1;font-size:12px;line-height:1.5}
-footer{text-align:center;color:#718894;padding:20px;font-size:12px}
-.hidden{display:none!important}
-.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#263b43;color:#bcebd6;font-size:12px;margin:3px}
-@media(max-width:600px){main{padding:12px}.panel{padding:14px}header{padding:18px}}
+:root {
+  --bg:#0d1117; --panel:#161d27; --line:#293444;
+  --text:#edf2f7; --muted:#9aa9bb; --green:#36d399;
+  --blue:#50a9ff; --red:#ff6577; --yellow:#ffd166;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; background:var(--bg); color:var(--text);
+  font:15px Arial,sans-serif;
+}
+header {
+  padding:18px 22px; background:#111821;
+  border-bottom:1px solid var(--line);
+}
+header h1 { margin:0 0 6px; font-size:23px }
+header p { margin:0; color:var(--muted); font-size:13px }
+main {
+  max-width:1400px; margin:auto; padding:18px;
+  display:grid; grid-template-columns:320px 1fr; gap:16px;
+}
+.panel {
+  background:var(--panel); border:1px solid var(--line);
+  border-radius:12px; padding:16px; margin-bottom:14px;
+}
+h2 { font-size:16px; margin:0 0 14px }
+label {
+  display:block; color:var(--muted); font-size:13px;
+  margin:12px 0 6px;
+}
+input,button {
+  width:100%; border-radius:7px; padding:10px;
+  border:1px solid var(--line); background:#101720;
+  color:var(--text); font-size:14px;
+}
+button {
+  cursor:pointer; background:#243449; margin-top:9px;
+  font-weight:600;
+}
+button:hover { filter:brightness(1.2) }
+button.primary { background:#126b50; border-color:#218b69 }
+button:disabled { opacity:.4; cursor:not-allowed }
+input[type=file] { font-size:12px }
+.row { display:flex; gap:8px }
+.row button { flex:1 }
+.stage {
+  min-height:540px; background:#0a0e13;
+  border:1px solid var(--line); border-radius:12px;
+  position:relative; overflow:hidden;
+}
+canvas { width:100%; height:540px; display:block }
+.status {
+  padding:10px 12px; color:var(--muted);
+  font-size:13px; border-top:1px solid var(--line);
+}
+.drop {
+  border:2px dashed #46566a; padding:24px 10px;
+  text-align:center; border-radius:9px; color:var(--muted);
+  cursor:pointer; margin-top:8px;
+}
+.drop.drag { border-color:var(--green); color:var(--green) }
+.metric {
+  display:flex; justify-content:space-between;
+  padding:7px 0; border-bottom:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+.metric b { color:var(--text) }
+.small { font-size:12px; color:var(--muted); line-height:1.5 }
+#file { display:none }
+#hiddenSvg {
+  position:absolute; width:1px; height:1px;
+  left:-10000px; top:-10000px;
+}
+@media(max-width:800px) {
+  main { grid-template-columns:1fr; padding:10px }
+  canvas { height:420px }
+  .stage { min-height:420px }
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>✂ FOAM CUT AI</h1>
-  <p>Подготовка изображений и чертежей для горячей резки пенопласта</p>
+  <h1>Foam Cut AI <span style="color:#36d399">v2.3</span></h1>
+  <p>Подготовка контуров и предварительная симуляция резки EPS / ПСБ</p>
 </header>
+
 <main>
+<aside>
   <section class="panel">
-    <h2>1. Добавить изображение или чертёж</h2>
-    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Выбрать или перетащить файл">
-      <strong>Перетащи сюда картинку или нажми для выбора</strong>
-      <span>Поддерживаются изображения: PNG, JPG, JPEG, WEBP, BMP, GIF и векторный SVG.<br>
-      PDF и CorelDRAW CDR будут добавлены отдельным модулем импорта.</span>
-      <div class="actions" style="justify-content:center"><button type="button" id="choose">Выбрать файл</button></div>
+    <h2>1. Загрузка изображения</h2>
+    <input id="file" type="file" accept="image/*,.svg">
+    <div class="drop" id="drop">
+      Перетащи сюда картинку<br>
+      или нажми, чтобы выбрать файл
     </div>
-    <input id="file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,.bmp,.gif,.pdf,.cdr,image/*,application/pdf">
-    <div id="fileStatus" class="status">Файл пока не загружен.</div>
-    <div class="small" style="margin-top:8px">Обработка выполняется в браузере. Изображение не отправляется на сервер.</div>
+    <button class="primary" id="traceBtn" disabled>Распознать контуры</button>
+    <p class="small">Поддерживаются PNG, JPG, WEBP, BMP и SVG. Для растровых изображений используется автоматическая трассировка.</p>
   </section>
 
   <section class="panel">
-    <h2>2. Подготовить контуры</h2>
-    <div class="grid">
-      <div>
-        <label for="traceMode">Способ преобразования картинки</label>
-        <select id="traceMode">
-          <option value="silhouette">Силуэт / чёрно-белый контур</option>
-          <option value="color">Сохранить несколько цветов</option>
-          <option value="detail">Больше мелких деталей</option>
-        </select>
-      </div>
-      <div>
-        <label for="detail">Уровень детализации</label>
-        <select id="detail">
-          <option value="simple">Проще — меньше лишних линий</option>
-          <option value="normal" selected>Средний — рекомендуется</option>
-          <option value="high">Выше — больше деталей</option>
-        </select>
-      </div>
-    </div>
-    <div class="actions">
-      <button id="trace" type="button" disabled>Преобразовать в контуры</button>
-      <button id="download" class="secondary" type="button" disabled>Скачать результат SVG</button>
-    </div>
-    <div id="traceStatus" class="status warning">Сначала загрузи изображение. Затем нажми «Преобразовать в контуры».</div>
+    <h2>2. Размер заготовки</h2>
+    <label>Ширина детали, мм</label>
+    <input id="width" type="number" min="1" max="2700" value="500">
+    <label>Рабочая область по X, мм</label>
+    <input id="workX" type="number" min="1" value="2700">
+    <label>Рабочая область по Y, мм</label>
+    <input id="workY" type="number" min="1" value="2000">
+    <button id="applySize">Применить размер</button>
   </section>
 
   <section class="panel">
-    <h2>3. Предварительный просмотр</h2>
-    <div class="grid">
-      <div>
-        <label>Исходное изображение</label>
-        <div class="preview" id="originalPreview"><div class="empty">Здесь появится исходная картинка.</div></div>
-      </div>
-      <div>
-        <label>Преобразованные контуры</label>
-        <div class="preview" id="vectorPreview"><div class="empty">Здесь появится результат векторизации.</div></div>
-      </div>
+    <h2>3. Симуляция</h2>
+    <div class="row">
+      <button id="start" class="primary" disabled>Пуск</button>
+      <button id="pause" disabled>Пауза</button>
     </div>
-    <div id="analysis" class="status warning">Геометрия ещё не подготовлена.</div>
+    <div class="row">
+      <button id="step" disabled>Шаг</button>
+      <button id="reset" disabled>Сначала</button>
+    </div>
+    <label>Скорость симуляции</label>
+    <input id="speed" type="range" min="1" max="10" value="5">
+    <div class="small" id="progress">Ожидание траектории</div>
   </section>
 
   <section class="panel">
-    <h2>4. Размеры заготовки</h2>
-    <div class="grid">
-      <div><label for="width">Ширина рабочего поля (мм)</label><input id="width" type="number" value="2700" min="1"></div>
-      <div><label for="height">Высота рабочего поля (мм)</label><input id="height" type="number" value="2000" min="1"></div>
-      <div><label for="thickness">Толщина пенопласта (мм)</label><input id="thickness" type="number" value="100" min="1"></div>
-      <div><label for="kerf">Компенсация реза (мм, необязательно)</label><input id="kerf" type="number" value="0" min="0" step="0.1"></div>
-    </div>
-    <p class="small">Толщину проволоки указывать не обязательно. Компенсация реза остаётся нулевой, пока её не откалибровали на пробном образце.</p>
+    <h2>4. Экспорт</h2>
+    <button id="exportSvg" disabled>Скачать SVG</button>
+    <button disabled title="Будет добавлен после проверки реального файла станка">Экспорт PLT — пока отключён</button>
+    <p class="small">PLT будет реализован только после изучения рабочего файла NcStudio.</p>
   </section>
 
   <section class="panel">
-    <h2>5. Подготовка резки</h2>
-    <div class="status warning">
-      Это первая версия модуля векторизации. Она создаёт SVG-контуры из растрового изображения, но пока не рассчитывает безопасную траекторию проволоки, порядок резки или команды PLT для NcStudio.
-      <br><br>Перед использованием на станке результат должен пройти геометрическую проверку и симуляцию. Внутренние отверстия могут требовать отдельного входного канала или предварительной подготовки заготовки.
-    </div>
-    <div class="actions"><button id="reset" class="secondary" type="button">Очистить проект</button></div>
+    <h2>Параметры проекта</h2>
+    <div class="metric"><span>Контуров</span><b id="count">0</b></div>
+    <div class="metric"><span>Ширина</span><b id="mw">—</b></div>
+    <div class="metric"><span>Высота</span><b id="mh">—</b></div>
+    <div class="metric"><span>Состояние</span><b id="state">Нет данных</b></div>
   </section>
+</aside>
+
+<section>
+  <div class="stage">
+    <canvas id="canvas"></canvas>
+  </div>
+  <div class="status" id="status">Загрузи изображение, чтобы начать работу.</div>
+  <section class="panel" style="margin-top:14px">
+    <h2>Обозначения симуляции</h2>
+    <div class="small">
+      <span style="color:#36d399">●</span> Резка по контуру
+      &nbsp;&nbsp;
+      <span style="color:#ffd166">●</span> Текущая позиция
+      <br>
+      Синяя линия — условное холостое перемещение.
+      <br><br>
+      Визуализация показывает движение по распознанным контурам, а не физическую модель станка.
+    </div>
+  </section>
+</section>
 </main>
-<footer>FOAM CUT AI · Модуль загрузки и первичной векторизации</footer>
 
-<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
+<svg id="hiddenSvg"></svg>
+
 <script>
-const fileInput=document.getElementById('file');
-const dropzone=document.getElementById('dropzone');
-const originalPreview=document.getElementById('originalPreview');
-const vectorPreview=document.getElementById('vectorPreview');
-const fileStatus=document.getElementById('fileStatus');
-const traceStatus=document.getElementById('traceStatus');
-const analysis=document.getElementById('analysis');
-const traceButton=document.getElementById('trace');
-const downloadButton=document.getElementById('download');
-let selectedFile=null, originalUrl=null, vectorUrl=null, vectorSvg='';
+(() => {
+"use strict";
 
-function setStatus(el,msg,kind=''){
-  el.className='status'+(kind?' '+kind:'');
-  el.textContent=msg;
+const $ = id => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+
+let originalSvg = "";
+let imageWidth = 0;
+let imageHeight = 0;
+let contours = [];
+let operations = [];
+let current = 0;
+let playing = false;
+let animationFrame = null;
+let lastTime = 0;
+let detailWidth = 500;
+let detailHeight = 0;
+let view = {scale:1, x:0, y:0};
+
+function status(message) {
+  $("status").textContent = message;
 }
-function clearUrl(url){if(url)URL.revokeObjectURL(url)}
-function showOriginal(src,alt){
-  originalPreview.innerHTML='';
-  const img=document.createElement('img');
-  img.src=src;img.alt=alt||'Исходное изображение';
-  originalPreview.appendChild(img);
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(rect.width*dpr));
+  canvas.height = Math.max(1, Math.round(rect.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
 }
-function loadFile(file){
-  if(!file)return;
-  selectedFile=file;
-  const ext=(file.name.split('.').pop()||'').toLowerCase();
-  const imageTypes=['png','jpg','jpeg','webp','bmp','gif'];
-  if(ext==='pdf'||ext==='cdr'){
-    selectedFile=null;traceButton.disabled=true;
-    setStatus(fileStatus,ext==='cdr'
-      ?'Файл CDR распознан. Прямой импорт CorelDRAW ещё разрабатывается. Временно сохрани его из CorelDRAW как SVG, PDF или PNG и загрузи сюда.'
-      :'PDF распознан. Импорт PDF-страниц будет добавлен следующим модулем. Пока сохрани страницу как PNG или SVG и загрузи её сюда.','warning');
+
+window.addEventListener("resize", resizeCanvas);
+
+function fitView() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!imageWidth || !imageHeight) return;
+  const scale = Math.min((w-60)/detailWidth,(h-60)/detailHeight);
+  view.scale = scale;
+  view.x = (w-detailWidth*scale)/2;
+  view.y = (h-detailHeight*scale)/2;
+  draw();
+}
+
+function canvasPoint(x,y) {
+  return {
+    x:view.x+x*view.scale,
+    y:view.y+y*view.scale
+  };
+}
+
+function draw() {
+  if (!ctx) return;
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#0a0e13";
+  ctx.fillRect(0,0,w,h);
+
+  if (!contours.length) {
+    ctx.fillStyle="#718096";
+    ctx.textAlign="center";
+    ctx.font="15px Arial";
+    ctx.fillText("Здесь появится распознанный контур",w/2,h/2);
     return;
   }
-  if(ext==='svg'||imageTypes.includes(ext)||file.type.startsWith('image/')){
-    clearUrl(originalUrl);clearUrl(vectorUrl);vectorUrl=null;vectorSvg='';
-    vectorPreview.innerHTML='<div class="empty">Сначала нажми «Преобразовать в контуры».</div>';
-    downloadButton.disabled=true;
-    if(ext==='svg'){
-      const reader=new FileReader();
-      reader.onload=()=>{
-        const doc=new DOMParser().parseFromString(reader.result,'image/svg+xml');
-        if(doc.querySelector('parsererror')||doc.documentElement.tagName.toLowerCase()!=='svg'){
-          setStatus(fileStatus,'Не удалось прочитать SVG. Проверь файл.','warning');return;
-        }
-        const clean=doc.documentElement.cloneNode(true);
-        clean.querySelectorAll('script,foreignObject').forEach(n=>n.remove());
-        clean.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name))el.removeAttribute(a.name)}));
-        clean.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if((a.name==='href'||a.name==='xlink:href')&&!a.value.startsWith('#')&&!a.value.startsWith('data:'))el.removeAttribute(a.name)}));
-        const safe=new XMLSerializer().serializeToString(clean);
-        clearUrl(originalUrl);originalUrl=URL.createObjectURL(new Blob([safe],{type:'image/svg+xml'}));
-        showOriginal(originalUrl,file.name);
-        vectorSvg=safe;
-        clearUrl(vectorUrl);vectorUrl=URL.createObjectURL(new Blob([safe],{type:'image/svg+xml'}));
-        vectorPreview.innerHTML='';const v=document.createElement('img');v.src=vectorUrl;v.alt='SVG-чертёж';vectorPreview.appendChild(v);
-        downloadButton.disabled=false;traceButton.disabled=true;
-        setStatus(fileStatus,'SVG загружен. Векторные данные сохранены; растровая векторизация не требуется.','good');
-        setStatus(traceStatus,'Загружен готовый SVG. Его можно скачать или использовать как исходник для следующего этапа анализа.','good');
-        setStatus(analysis,'SVG отображается. Проверка пересечений, масштаба, внутренних отверстий и траектории станка пока не выполнена.','warning');
-      };
-      reader.readAsText(file);
-    }else{
-      originalUrl=URL.createObjectURL(file);
-      const img=new Image();
-      img.onload=()=>{
-        showOriginal(originalUrl,file.name);
-        traceButton.disabled=false;
-        setStatus(fileStatus,'Изображение загружено: '+file.name+'. Теперь можно преобразовать его в векторные контуры.','good');
-        setStatus(traceStatus,'Готово к векторизации. Выбери режим и нажми кнопку.','');
-      };
-      img.onerror=()=>setStatus(fileStatus,'Не удалось открыть изображение. Попробуй PNG или JPG.','warning');
-      img.src=originalUrl;
+
+  ctx.save();
+  ctx.translate(view.x,view.y);
+  ctx.scale(view.scale,view.scale);
+
+  ctx.strokeStyle="#28384a";
+  ctx.lineWidth=1/view.scale;
+  ctx.strokeRect(0,0,detailWidth,detailHeight);
+
+  for (const c of contours) {
+    if (!c.points.length) continue;
+    ctx.beginPath();
+    ctx.moveTo(c.points[0].x,c.points[0].y);
+    for (let i=1;i<c.points.length;i++)
+      ctx.lineTo(c.points[i].x,c.points[i].y);
+    if (c.closed) ctx.closePath();
+    ctx.strokeStyle="#36d399";
+    ctx.lineWidth=2/view.scale;
+    ctx.stroke();
+  }
+
+  drawOperations();
+  ctx.restore();
+}
+
+function drawOperations() {
+  if (!operations.length) return;
+  let remaining = current;
+  let previous = null;
+
+  for (const op of operations) {
+    const n=op.points.length;
+    if (!n) continue;
+    const completed=Math.min(n,remaining);
+    if (completed>0) {
+      ctx.beginPath();
+      ctx.moveTo(op.points[0].x,op.points[0].y);
+      for(let i=1;i<completed;i++)
+        ctx.lineTo(op.points[i].x,op.points[i].y);
+      ctx.strokeStyle="#36d399";
+      ctx.lineWidth=3/view.scale;
+      ctx.stroke();
+      previous=op.points[completed-1];
     }
-  }else{
-    selectedFile=null;traceButton.disabled=true;
-    setStatus(fileStatus,'Этот формат пока не поддерживается. Загрузи PNG, JPG, WEBP, BMP, GIF или SVG.','warning');
+    remaining-=completed;
+    if(remaining<=0) break;
+  }
+
+  const p=getCurrentPoint();
+  if(p) {
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,6/view.scale,0,Math.PI*2);
+    ctx.fillStyle="#ffd166";
+    ctx.fill();
+    ctx.strokeStyle="#fff";
+    ctx.lineWidth=1/view.scale;
+    ctx.stroke();
   }
 }
-document.getElementById('choose').addEventListener('click',()=>fileInput.click());
-dropzone.addEventListener('click',e=>{if(e.target.id!=='choose')fileInput.click()});
-dropzone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click()}});
-fileInput.addEventListener('change',()=>loadFile(fileInput.files[0]));
-['dragenter','dragover'].forEach(name=>dropzone.addEventListener(name,e=>{e.preventDefault();dropzone.classList.add('drag')}));
-['dragleave','drop'].forEach(name=>dropzone.addEventListener(name,e=>{e.preventDefault();dropzone.classList.remove('drag')}));
-dropzone.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 
-traceButton.addEventListener('click',()=>{
-  if(!selectedFile||!originalUrl)return;
-  if(!window.ImageTracer){setStatus(traceStatus,'Не загрузился бесплатный модуль векторизации. Проверь интернет-соединение и обнови страницу.','warning');return}
-  const img=new Image();
-  img.onload=()=>{
-    try{
-      const max=1400,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      const imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
-      const mode=document.getElementById('traceMode').value;
-      const detail=document.getElementById('detail').value;
-      let opts;
-      if(mode==='silhouette'){
-        opts={numberofcolors:2,colorquantcycles:3,ltres:detail==='simple'?2:detail==='high'?0.7:1.2,qtres:detail==='simple'?3:detail==='high'?1:1.8,pathomit:detail==='simple'?20:detail==='high'?3:8,rightangleenhance:true,layering:0,viewbox:true,scale:1};
-      }else if(mode==='color'){
-        opts={numberofcolors:detail==='high'?12:detail==='simple'?4:7,colorquantcycles:3,ltres:detail==='high'?0.7:1.2,qtres:detail==='high'?1:1.8,pathomit:detail==='simple'?12:5,layering:0,viewbox:true,scale:1};
-      }else{
-        opts={numberofcolors:8,colorquantcycles:3,ltres:0.5,qtres:1,pathomit:2,rightangleenhance:false,layering:0,viewbox:true,scale:1};
+function getCurrentPoint() {
+  if(!operations.length || current<=0) return null;
+  let remaining=current;
+  for(const op of operations) {
+    if(remaining<=op.points.length)
+      return op.points[Math.max(0,remaining-1)];
+    remaining-=op.points.length;
+  }
+  const last=operations[operations.length-1];
+  return last.points[last.points.length-1] || null;
+}
+
+function readSvg(svgText) {
+  const doc=new DOMParser().parseFromString(svgText,"image/svg+xml");
+  if(doc.querySelector("parsererror")) throw new Error("Не удалось прочитать SVG");
+  const root=doc.documentElement;
+  const vb=root.getAttribute("viewBox");
+  let vbParts=vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
+  let w=parseFloat(root.getAttribute("width"));
+  let h=parseFloat(root.getAttribute("height"));
+
+  if(vbParts && vbParts.length===4 && vbParts.every(Number.isFinite)) {
+    imageWidth=vbParts[2]; imageHeight=vbParts[3];
+  } else if(w>0 && h>0) {
+    imageWidth=w; imageHeight=h;
+  } else throw new Error("В SVG отсутствует корректный размер");
+
+  const paths=[...doc.querySelectorAll("path")];
+  if(!paths.length) throw new Error("В SVG не найдены path-контуры");
+
+  originalSvg=svgText;
+  return paths.map(p=>p.getAttribute("d")).filter(Boolean);
+}
+
+function rasterToSvg(file) {
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      try {
+        imageWidth=img.naturalWidth;
+        imageHeight=img.naturalHeight;
+        const max=1200;
+        const ratio=Math.min(1,max/Math.max(imageWidth,imageHeight));
+        const w=Math.max(1,Math.round(imageWidth*ratio));
+        const h=Math.max(1,Math.round(imageHeight*ratio));
+        const temp=document.createElement("canvas");
+        temp.width=w; temp.height=h;
+        const tctx=temp.getContext("2d",{willReadFrequently:true});
+        tctx.fillStyle="#fff";
+        tctx.fillRect(0,0,w,h);
+        tctx.drawImage(img,0,0,w,h);
+        const data=tctx.getImageData(0,0,w,h);
+        if(!window.ImageTracer) throw new Error("Не загрузилась библиотека распознавания");
+        const svg=ImageTracer.imagedataToSVG(data,{
+          ltres:1, qtres:1, pathomit:8,
+          colorsampling:0, numberofcolors:2,
+          mincolorratio:0, scale:1,
+          viewbox:true, strokewidth:0,
+          linefilter:true
+        });
+        URL.revokeObjectURL(url);
+        resolve(svg);
+      } catch(e) {
+        URL.revokeObjectURL(url);
+        reject(e);
       }
-      setStatus(traceStatus,'Идёт преобразование изображения в векторные контуры…','');
-      setTimeout(()=>{
-        try{
-          const svg=ImageTracer.imagedataToSVG(imageData,opts);
-          if(!svg||svg.length<50)throw new Error('Пустой результат');
-          vectorSvg=svg;
-          clearUrl(vectorUrl);vectorUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
-          vectorPreview.innerHTML='';
-          const out=document.createElement('img');out.src=vectorUrl;out.alt='Векторизованный результат';vectorPreview.appendChild(out);
-          downloadButton.disabled=false;
-          const pathCount=(svg.match(/<path\b/gi)||[]).length;
-          setStatus(traceStatus,'Готово: изображение преобразовано в SVG. Найдено векторных элементов: '+pathCount+'.','good');
-          setStatus(analysis,'Получен предварительный векторный рисунок ('+canvas.width+' × '+canvas.height+' пикселей исходной обработки). Это ещё не проверенные траектории резки: нужно отдельно проверить контуры, отверстия, масштаб и возможность физического входа проволоки.','warning');
-        }catch(err){setStatus(traceStatus,'Не удалось преобразовать изображение: '+err.message,'warning')}
-      },30);
-    }catch(err){setStatus(traceStatus,'Ошибка обработки изображения: '+err.message,'warning')}
-  };
-  img.onerror=()=>setStatus(traceStatus,'Не удалось повторно открыть исходную картинку. Загрузи её ещё раз.','warning');
-  img.src=originalUrl;
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Не удалось открыть изображение"));};
+    img.src=url;
+  });
+}
+
+function extractContours(svgText) {
+  const doc=new DOMParser().parseFromString(svgText,"image/svg+xml");
+  if(doc.querySelector("parsererror")) throw new Error("Ошибка в SVG");
+  const root=doc.documentElement;
+  const vb=(root.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
+  let sourceW=imageWidth, sourceH=imageHeight;
+  if(vb.length===4 && vb.every(Number.isFinite)) {
+    sourceW=vb[2]; sourceH=vb[3];
+  }
+  const paths=[...doc.querySelectorAll("path")];
+  if(!paths.length) throw new Error("Распознавание не дало контуров");
+
+  const scale=detailWidth/sourceW;
+  const hidden=$("hiddenSvg");
+  hidden.innerHTML="";
+  hidden.setAttribute("xmlns","http://www.w3.org/2000/svg");
+  hidden.setAttribute("viewBox",`0 0 ${sourceW} ${sourceH}`);
+
+  contours=paths.map((p,index)=>{
+    const d=p.getAttribute("d");
+    const el=document.createElementNS("http://www.w3.org/2000/svg","path");
+    el.setAttribute("d",d);
+    hidden.appendChild(el);
+    const length=el.getTotalLength();
+    if(!Number.isFinite(length) || length<=0) return null;
+    const samples=Math.max(30,Math.min(2500,Math.ceil(length/3)));
+    const points=[];
+    for(let i=0;i<=samples;i++) {
+      const pt=el.getPointAtLength(length*i/samples);
+      points.push({x:pt.x*scale,y:pt.y*scale});
+    }
+    const closed=/[zZ]\s*$/.test(d.trim());
+    return {id:index+1,d,points,closed};
+  }).filter(Boolean);
+
+  detailHeight=sourceH*scale;
+  imageHeight=sourceH;
+  imageWidth=sourceW;
+  $("count").textContent=contours.length;
+  $("mw").textContent=detailWidth.toFixed(1)+" мм";
+  $("mh").textContent=detailHeight.toFixed(1)+" мм";
+  $("state").textContent="Контуры готовы";
+  buildOperations();
+  fitView();
+  enableControls();
+}
+
+function buildOperations() {
+  operations=[];
+  for(const c of contours) {
+    if(c.points.length<2) continue;
+    operations.push({
+      points:c.points.map(p=>({x:p.x,y:p.y})),
+      type:"cut"
+    });
+  }
+  current=0;
+  $("progress").textContent="0%";
+  draw();
+}
+
+function enableControls() {
+  const ok=operations.length>0;
+  ["start","step","reset","exportSvg"].forEach(id=>$(id).disabled=!ok);
+  $("pause").disabled=true;
+}
+
+function loadFile(file) {
+  if(!file) return;
+  $("traceBtn").disabled=true;
+  status("Загружаем изображение...");
+  stopSimulation();
+
+  const isSvg=file.type==="image/svg+xml" || /\.svg$/i.test(file.name);
+  const task=isSvg
+    ? file.text().then(text=>{
+        const paths=readSvg(text);
+        return text;
+      })
+    : rasterToSvg(file);
+
+  task.then(svg=>{
+    originalSvg=svg;
+    const doc=new DOMParser().parseFromString(svg,"image/svg+xml");
+    const root=doc.documentElement;
+    const vb=(root.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
+    if(vb.length===4 && vb.every(Number.isFinite)) {
+      imageWidth=vb[2]; imageHeight=vb[3];
+    } else {
+      imageWidth=parseFloat(root.getAttribute("width"))||imageWidth;
+      imageHeight=parseFloat(root.getAttribute("height"))||imageHeight;
+    }
+    $("traceBtn").disabled=false;
+    status("Изображение загружено. Нажми «Распознать контуры».");
+  }).catch(e=>{
+    status("Ошибка: "+e.message);
+  });
+}
+
+$("drop").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>loadFile(e.target.files[0]));
+$("drop").addEventListener("dragover",e=>{
+  e.preventDefault(); $("drop").classList.add("drag");
 });
-downloadButton.addEventListener('click',()=>{
-  if(!vectorSvg)return;
-  const blob=new Blob([vectorSvg],{type:'image/svg+xml'});
+$("drop").addEventListener("dragleave",()=>$("drop").classList.remove("drag"));
+$("drop").addEventListener("drop",e=>{
+  e.preventDefault(); $("drop").classList.remove("drag");
+  loadFile(e.dataTransfer.files[0]);
+});
+
+$("traceBtn").addEventListener("click",()=>{
+  try {
+    const w=Number($("width").value);
+    if(!Number.isFinite(w)||w<=0||w>2700) throw new Error("Ширина должна быть от 1 до 2700 мм");
+    detailWidth=w;
+    status("Распознаём контуры...");
+    extractContours(originalSvg);
+    status("Готово. Контуры распознаны. Проверь результат.");
+  } catch(e) {
+    status("Ошибка: "+e.message);
+    $("state").textContent="Ошибка";
+  }
+});
+
+$("applySize").addEventListener("click",()=>{
+  if(!contours.length) {
+    status("Сначала загрузи и распознай изображение.");
+    return;
+  }
+  const w=Number($("width").value);
+  const maxX=Number($("workX").value);
+  const maxY=Number($("workY").value);
+  if(!Number.isFinite(w)||w<=0||w>2700||maxX<=0||maxY<=0) {
+    status("Проверь размеры рабочей области и детали.");
+    return;
+  }
+  detailWidth=w;
+  const sourceW=imageWidth;
+  const sourceH=imageHeight;
+  const scale=w/sourceW;
+  detailHeight=sourceH*scale;
+  contours.forEach(c=>{
+    c.points=c.points.map(p=>({x:p.x/ (detailWidth/(sourceW*scale)) ,y:p.y/(detailWidth/(sourceW*scale))}));
+  });
+  // Повторное извлечение из исходного SVG исключает накопление ошибок масштаба.
+  try {
+    extractContours(originalSvg);
+    if(detailWidth>maxX || detailHeight>maxY) {
+      status("Внимание: деталь превышает рабочую область станка.");
+    } else {
+      status("Размер применён. Проверь расположение и габариты.");
+    }
+  } catch(e) { status("Ошибка размера: "+e.message); }
+});
+
+function stopSimulation() {
+  playing=false;
+  if(animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame=null;
+  $("start").disabled=!operations.length;
+  $("pause").disabled=true;
+}
+
+function updateProgress() {
+  const total=operations.reduce((s,o)=>s+o.points.length,0);
+  const percent=total?Math.min(100,Math.round(current/total*100)):0;
+  $("progress").textContent=percent+"%";
+}
+
+function animate(time) {
+  if(!playing) return;
+  if(!lastTime) lastTime=time;
+  const dt=Math.min(100,time-lastTime);
+  lastTime=time;
+  const speed=Number($("speed").value);
+  current+=Math.max(1,Math.round(dt*speed/8));
+  const total=operations.reduce((s,o)=>s+o.points.length,0);
+  if(current>=total) {
+    current=total;
+    stopSimulation();
+    status("Симуляция завершена.");
+  }
+  updateProgress();
+  draw();
+  if(playing) animationFrame=requestAnimationFrame(animate);
+}
+
+$("start").addEventListener("click",()=>{
+  if(!operations.length) return;
+  if(current>=operations.reduce((s,o)=>s+o.points.length,0)) current=0;
+  playing=true;
+  lastTime=0;
+  $("start").disabled=true;
+  $("pause").disabled=false;
+  status("Симуляция выполняется...");
+  animationFrame=requestAnimationFrame(animate);
+});
+
+$("pause").addEventListener("click",()=>{
+  stopSimulation();
+  $("pause").disabled=true;
+  status("Симуляция на паузе.");
+});
+
+$("step").addEventListener("click",()=>{
+  if(!operations.length) return;
+  stopSimulation();
+  current=Math.min(
+    operations.reduce((s,o)=>s+o.points.length,0),
+    current+Math.max(1,Math.round(operations.reduce((s,o)=>s+o.points.length,0)/100))
+  );
+  updateProgress(); draw();
+});
+
+$("reset").addEventListener("click",()=>{
+  stopSimulation();
+  current=0; updateProgress(); draw();
+  status("Симуляция сброшена.");
+});
+
+$("exportSvg").addEventListener("click",()=>{
+  if(!contours.length) return;
+  const paths=contours.map(c=>
+    `<path d="${c.d}" fill="none" stroke="#000" stroke-width="1"/>`
+  ).join("\n");
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${detailWidth}mm" height="${detailHeight}mm" viewBox="0 0 ${imageWidth} ${imageHeight}">${paths}</svg>`;
+  const blob=new Blob([svg],{type:"image/svg+xml"});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=(selectedFile?selectedFile.name.replace(/\.[^.]+$/,''):'foam-cut-vector')+'.svg';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const a=document.createElement("a");
+  a.href=url; a.download="foam-cut-contours.svg";
+  a.click();
+  URL.revokeObjectURL(url);
+  status("SVG-файл подготовлен.");
 });
-document.getElementById('reset').addEventListener('click',()=>{
-  clearUrl(originalUrl);clearUrl(vectorUrl);originalUrl=null;vectorUrl=null;vectorSvg='';selectedFile=null;fileInput.value='';
-  originalPreview.innerHTML='<div class="empty">Здесь появится исходная картинка.</div>';
-  vectorPreview.innerHTML='<div class="empty">Здесь появится результат векторизации.</div>';
-  traceButton.disabled=true;downloadButton.disabled=true;
-  setStatus(fileStatus,'Файл пока не загружен.');
-  setStatus(traceStatus,'Сначала загрузи изображение. Затем нажми «Преобразовать в контуры».','warning');
-  setStatus(analysis,'Геометрия ещё не подготовлена.','warning');
-});
+
+resizeCanvas();
+})();
 </script>
 </body>
 </html>
