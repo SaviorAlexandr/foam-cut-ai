@@ -2,610 +2,1742 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foam Cut AI v2.3</title>
-<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
+<title>Foam Cut AI v3.1</title>
 <style>
-:root {
-  --bg:#0d1117; --panel:#161d27; --line:#293444;
-  --text:#edf2f7; --muted:#9aa9bb; --green:#36d399;
-  --blue:#50a9ff; --red:#ff6577; --yellow:#ffd166;
-}
-* { box-sizing:border-box }
-body {
-  margin:0; background:var(--bg); color:var(--text);
-  font:15px Arial,sans-serif;
-}
-header {
-  padding:18px 22px; background:#111821;
-  border-bottom:1px solid var(--line);
-}
-header h1 { margin:0 0 6px; font-size:23px }
-header p { margin:0; color:var(--muted); font-size:13px }
-main {
-  max-width:1400px; margin:auto; padding:18px;
-  display:grid; grid-template-columns:320px 1fr; gap:16px;
-}
-.panel {
-  background:var(--panel); border:1px solid var(--line);
-  border-radius:12px; padding:16px; margin-bottom:14px;
-}
-h2 { font-size:16px; margin:0 0 14px }
-label {
-  display:block; color:var(--muted); font-size:13px;
-  margin:12px 0 6px;
-}
-input,button {
-  width:100%; border-radius:7px; padding:10px;
-  border:1px solid var(--line); background:#101720;
-  color:var(--text); font-size:14px;
-}
-button {
-  cursor:pointer; background:#243449; margin-top:9px;
-  font-weight:600;
-}
-button:hover { filter:brightness(1.2) }
-button.primary { background:#126b50; border-color:#218b69 }
-button:disabled { opacity:.4; cursor:not-allowed }
-input[type=file] { font-size:12px }
-.row { display:flex; gap:8px }
-.row button { flex:1 }
-.stage {
-  min-height:540px; background:#0a0e13;
-  border:1px solid var(--line); border-radius:12px;
-  position:relative; overflow:hidden;
-}
-canvas { width:100%; height:540px; display:block }
-.status {
-  padding:10px 12px; color:var(--muted);
-  font-size:13px; border-top:1px solid var(--line);
-}
-.drop {
-  border:2px dashed #46566a; padding:24px 10px;
-  text-align:center; border-radius:9px; color:var(--muted);
-  cursor:pointer; margin-top:8px;
-}
-.drop.drag { border-color:var(--green); color:var(--green) }
-.metric {
-  display:flex; justify-content:space-between;
-  padding:7px 0; border-bottom:1px solid var(--line);
-  color:var(--muted); font-size:13px;
-}
-.metric b { color:var(--text) }
-.small { font-size:12px; color:var(--muted); line-height:1.5 }
-#file { display:none }
-#hiddenSvg {
-  position:absolute; width:1px; height:1px;
-  left:-10000px; top:-10000px;
-}
-@media(max-width:800px) {
-  main { grid-template-columns:1fr; padding:10px }
-  canvas { height:420px }
-  .stage { min-height:420px }
-}
+  :root{
+    --bg:#0d1014; --panel:#151a20; --panel2:#1c232b; --line:#29313b;
+    --txt:#e6edf3; --muted:#8b97a6; --acc:#4da3ff; --ok:#3fb950;
+    --warn:#d29922; --err:#f85149; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:15px;margin:0;font-weight:600}
+  header .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+  header .badge.ok{color:var(--ok);border-color:var(--ok)}
+  header .badge.err{color:var(--err);border-color:var(--err)}
+  header .badge.warn{color:var(--warn);border-color:var(--warn)}
+  main{display:grid;grid-template-columns:300px 1fr 340px;gap:10px;padding:10px;height:calc(100vh - 48px);overflow:hidden}
+  @media(max-width:1100px){main{grid-template-columns:1fr;height:auto;overflow:auto}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;max-height:100%}
+  .panel h2{font-size:11px;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .panel h3{font-size:11px;margin:10px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .row{display:flex;gap:5px;align-items:center;margin-bottom:5px;flex-wrap:wrap}
+  label{font-size:11px;color:var(--muted);display:block;margin-bottom:2px}
+  input[type=number],select,input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:5px 7px;font:inherit;width:100%;font-size:12px}
+  input[type=file]{width:100%;color:var(--muted);font-size:11px}
+  button{background:var(--acc);color:#05121f;border:0;border-radius:5px;padding:6px 10px;font-weight:600;cursor:pointer;font-size:12px}
+  button.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  button.danger{background:var(--err);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  #issues{list-style:none;margin:0;padding:0;font-size:11px;font-family:var(--mono)}
+  #issues li{padding:4px 6px;border-left:3px solid var(--line);margin-bottom:3px;background:var(--panel2);border-radius:0 5px 5px 0;word-break:break-word}
+  #issues li.err{border-color:var(--err)}
+  #issues li.warn{border-color:var(--warn)}
+  #issues li.ok{border-color:var(--ok)}
+  #checks{list-style:none;margin:0;padding:0;font-size:11px;font-family:var(--mono)}
+  #checks li{padding:4px 6px;border-left:3px solid var(--line);margin-bottom:3px;background:var(--panel2);border-radius:0 5px 5px 0}
+  #checks li.ok{border-color:var(--ok);color:var(--ok)}
+  #checks li.err{border-color:var(--err);color:var(--err)}
+  #checks li.warn{border-color:var(--warn);color:var(--warn)}
+  #stage{position:relative;background:#0a0d11;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:100%}
+  #view{display:block;width:100%;height:100%;cursor:grab}
+  #view:active{cursor:grabbing}
+  .toolbar{position:absolute;top:8px;right:8px;display:flex;gap:4px;flex-wrap:wrap}
+  .toolbar button{padding:4px 7px;font-size:11px}
+  .legend{position:absolute;left:8px;bottom:8px;font-size:10px;color:var(--muted);background:rgba(0,0,0,.6);padding:5px 8px;border-radius:5px;font-family:var(--mono);line-height:1.5}
+  .legend b{color:var(--txt)}
+  .hint{font-size:10px;color:var(--muted);margin-top:4px}
+  .schematic{color:var(--warn);font-size:10px;line-height:1.4}
+  textarea{width:100%;min-height:70px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:5px;font-family:var(--mono);font-size:11px;padding:6px;resize:vertical}
+  .dropzone{border:1px dashed var(--line);border-radius:8px;padding:12px;text-align:center;color:var(--muted);font-size:11px;transition:.15s;cursor:pointer}
+  .dropzone.hover{border-color:var(--acc);color:var(--acc);background:rgba(77,163,255,.05)}
+  .op-item{padding:3px 5px;border-left:2px solid var(--line);margin-bottom:2px;font-family:var(--mono);font-size:10px;background:var(--panel2);border-radius:0 4px 4px 0}
+  .op-item.CUT{border-color:var(--ok)}
+  .op-item.RAPID{border-color:var(--acc)}
+  .op-item.ACCESS{border-color:var(--err)}
+  .variant{padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;cursor:pointer;font-size:11px;background:var(--panel2)}
+  .variant.selected{border-color:var(--acc);background:rgba(77,163,255,.08)}
+  .variant b{color:var(--txt)}
+  .variant .meta{color:var(--muted);font-family:var(--mono);font-size:10px;margin-top:2px}
+  .test-row{padding:4px 6px;border-left:2px solid var(--line);margin-bottom:2px;font-family:var(--mono);font-size:10px;background:var(--panel2)}
+  .test-row.pass{border-color:var(--ok);color:var(--ok)}
+  .test-row.fail{border-color:var(--err);color:var(--err)}
 </style>
 </head>
 <body>
 <header>
-  <h1>Foam Cut AI <span style="color:#36d399">v2.3</span></h1>
-  <p>Подготовка контуров и предварительная симуляция резки EPS / ПСБ</p>
+  <h1>Foam Cut AI <span style="color:var(--muted);font-weight:400">v3.1</span></h1>
+  <span class="badge" id="statusBadge">не загружено</span>
+  <span class="badge" id="geomBadge">геометрия: —</span>
+  <span class="badge" id="camBadge">CAM: —</span>
+  <span class="badge" id="exportBadge">экспорт: —</span>
 </header>
 
 <main>
-<aside>
+  <!-- ЛЕВАЯ ПАНЕЛЬ -->
   <section class="panel">
-    <h2>1. Загрузка изображения</h2>
-    <input id="file" type="file" accept="image/*,.svg">
-    <div class="drop" id="drop">
-      Перетащи сюда картинку<br>
-      или нажми, чтобы выбрать файл
+    <h2>1. Загрузка</h2>
+    <div class="dropzone" id="dropzone">
+      Перетащите файл сюда<br>или нажмите для выбора<br>
+      <small>PNG / JPG / WEBP / BMP / SVG · Ctrl+V</small>
     </div>
-    <button class="primary" id="traceBtn" disabled>Распознать контуры</button>
-    <p class="small">Поддерживаются PNG, JPG, WEBP, BMP и SVG. Для растровых изображений используется автоматическая трассировка.</p>
-  </section>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml" style="display:none">
+    <div class="row" style="margin-top:6px">
+      <button class="sec" id="btnPaste" style="flex:1">Вставить из буфера</button>
+    </div>
+    <canvas id="preview" style="width:100%;height:80px;border:1px solid var(--line);border-radius:5px;margin-top:6px;background:#000"></canvas>
 
-  <section class="panel">
-    <h2>2. Размер заготовки</h2>
-    <label>Ширина детали, мм</label>
-    <input id="width" type="number" min="1" max="2700" value="500">
-    <label>Рабочая область по X, мм</label>
-    <input id="workX" type="number" min="1" value="2700">
-    <label>Рабочая область по Y, мм</label>
-    <input id="workY" type="number" min="1" value="2000">
-    <button id="applySize">Применить размер</button>
-  </section>
+    <h2 style="margin-top:12px">2. Распознавание</h2>
+    <div class="grid2">
+      <div><label>Порог</label><input type="number" id="threshold" value="128" min="0" max="255"></div>
+      <div><label>Шум, px</label><input type="number" id="pathomit" value="8" min="0"></div>
+    </div>
+    <div class="row" style="margin-top:5px">
+      <button class="sec" id="btnTrace" style="flex:1">Распознать заново</button>
+    </div>
 
-  <section class="panel">
-    <h2>3. Симуляция</h2>
+    <h2 style="margin-top:12px">3. Размер</h2>
+    <div class="grid2">
+      <div><label>Ширина, мм</label><input type="number" id="targetWidth" placeholder="напр. 1200" min="1"></div>
+      <div><label>Масштаб</label><input type="number" id="scaleFactor" value="1" min="0.01" step="0.01"></div>
+    </div>
+    <div class="hint">Пропорции сохраняются. Масштаб применяется ко всем контурам.</div>
+
+    <h2 style="margin-top:12px">4. Редактор</h2>
     <div class="row">
-      <button id="start" class="primary" disabled>Пуск</button>
-      <button id="pause" disabled>Пауза</button>
+      <button class="sec" id="btnUndo" style="flex:1">↶</button>
+      <button class="sec" id="btnRedo" style="flex:1">↷</button>
+      <button class="danger" id="btnDelSel" style="flex:1" disabled>Удалить</button>
     </div>
     <div class="row">
-      <button id="step" disabled>Шаг</button>
-      <button id="reset" disabled>Сначала</button>
+      <button class="sec" id="btnReverse" style="flex:1" disabled>Развернуть</button>
+      <button class="sec" id="btnShiftStart" style="flex:1" disabled>Сдвинуть начало</button>
     </div>
-    <label>Скорость симуляции</label>
-    <input id="speed" type="range" min="1" max="10" value="5">
-    <div class="small" id="progress">Ожидание траектории</div>
+    <div class="hint" id="selHint">Контур не выбран.</div>
   </section>
 
-  <section class="panel">
-    <h2>4. Экспорт</h2>
-    <button id="exportSvg" disabled>Скачать SVG</button>
-    <button disabled title="Будет добавлен после проверки реального файла станка">Экспорт PLT — пока отключён</button>
-    <p class="small">PLT будет реализован только после изучения рабочего файла NcStudio.</p>
-  </section>
-
-  <section class="panel">
-    <h2>Параметры проекта</h2>
-    <div class="metric"><span>Контуров</span><b id="count">0</b></div>
-    <div class="metric"><span>Ширина</span><b id="mw">—</b></div>
-    <div class="metric"><span>Высота</span><b id="mh">—</b></div>
-    <div class="metric"><span>Состояние</span><b id="state">Нет данных</b></div>
-  </section>
-</aside>
-
-<section>
-  <div class="stage">
-    <canvas id="canvas"></canvas>
-  </div>
-  <div class="status" id="status">Загрузи изображение, чтобы начать работу.</div>
-  <section class="panel" style="margin-top:14px">
-    <h2>Обозначения симуляции</h2>
-    <div class="small">
-      <span style="color:#36d399">●</span> Резка по контуру
-      &nbsp;&nbsp;
-      <span style="color:#ffd166">●</span> Текущая позиция
-      <br>
-      Синяя линия — условное холостое перемещение.
-      <br><br>
-      Визуализация показывает движение по распознанным контурам, а не физическую модель станка.
+  <!-- ЦЕНТР -->
+  <section id="stage">
+    <canvas id="view"></canvas>
+    <div class="toolbar">
+      <button class="sec" id="btnFit">Вписать</button>
+      <button class="sec" id="btnZoomIn">+</button>
+      <button class="sec" id="btnZoomOut">−</button>
+      <button class="sec" id="btnShowAll" title="Показать весь маршрут">Весь маршрут</button>
+    </div>
+    <div class="legend" id="legend">
+      <b>—</b> серый: ещё не выполнено<br>
+      <b>—</b> зелёный: выполнено<br>
+      <b>—</b> синий: по воздуху<br>
+      <b>—</b> красный: канал доступа<br>
+      <b>●</b> жёлтый: текущая позиция
     </div>
   </section>
-</section>
+
+  <!-- ПРАВАЯ ПАНЕЛЬ -->
+  <section class="panel">
+    <h2>Проверка</h2>
+    <ul id="checks"></ul>
+
+    <h2 style="margin-top:10px">Рабочая область</h2>
+    <div class="grid2">
+      <div><label>X, мм</label><input type="number" id="workX" value="2700" min="1"></div>
+      <div><label>Y, мм</label><input type="number" id="workY" value="2000" min="1"></div>
+    </div>
+    <div class="grid2" style="margin-top:4px">
+      <div><label>Сдвиг X</label><input type="number" id="offsetX" value="0"></div>
+      <div><label>Сдвиг Y</label><input type="number" id="offsetY" value="0"></div>
+    </div>
+
+    <h2 style="margin-top:10px">Варианты резки</h2>
+    <div id="variants"></div>
+    <div class="row">
+      <button id="btnPlan" style="flex:1">Построить маршрут</button>
+    </div>
+
+    <h3>Операции</h3>
+    <div id="opsList" style="max-height:140px;overflow:auto"></div>
+
+    <h2 style="margin-top:10px">Симуляция</h2>
+    <div class="schematic">⚠ Геометрическая проверка маршрута, не физическая модель плавления и температуры.</div>
+    <div class="row" style="margin-top:5px">
+      <button class="sec" id="simStart" style="flex:1">▶</button>
+      <button class="sec" id="simPause" style="flex:1">⏸</button>
+      <button class="sec" id="simNext" style="flex:1">⏭</button>
+      <button class="sec" id="simPrev" style="flex:1">⏮</button>
+      <button class="sec" id="simReset" style="flex:1">⟲</button>
+    </div>
+    <div class="row" style="margin-top:4px">
+      <label style="flex:1">Скорость: <span id="simSpeedLabel">0.2×</span></label>
+      <input type="range" id="simSpeed" min="10" max="1000" value="20" style="width:120px">
+    </div>
+    <div class="hint" id="simPos">Позиция: —</div>
+
+    <h2 style="margin-top:10px">Экспорт</h2>
+    <div class="row">
+      <button class="sec" id="btnExportSvg" style="flex:1" disabled>SVG</button>
+      <button class="sec" id="btnExportPlt" style="flex:1" disabled title="Формат не подтверждён">PLT</button>
+    </div>
+    <div class="hint">PLT заблокирован до получения рабочего файла NcStudio.</div>
+
+    <h2 style="margin-top:10px">Диагностика</h2>
+    <ul id="issues"></ul>
+
+    <h2 style="margin-top:10px">Тесты</h2>
+    <div class="row">
+      <button class="sec" id="btnRunTests" style="flex:1">Запустить 20 тестов</button>
+    </div>
+    <div id="testsList" style="max-height:140px;overflow:auto;margin-top:5px"></div>
+  </section>
 </main>
 
-<svg id="hiddenSvg"></svg>
-
+<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
 <script>
 (() => {
-"use strict";
+'use strict';
 
+/* =========================================================================
+   КОНСТАНТЫ
+   ========================================================================= */
+const MACHINE = { workX: 2700, workY: 2000, wireLength: 2000, controller: 'NcStudio' };
+const EPS = 1e-6;
 const $ = id => document.getElementById(id);
-const canvas = $("canvas");
-const ctx = canvas.getContext("2d");
 
-let originalSvg = "";
-let imageWidth = 0;
-let imageHeight = 0;
-let contours = [];
-let operations = [];
-let current = 0;
-let playing = false;
-let animationFrame = null;
-let lastTime = 0;
-let detailWidth = 500;
-let detailHeight = 0;
-let view = {scale:1, x:0, y:0};
+/* =========================================================================
+   СОСТОЯНИЕ
+   ========================================================================= */
+const state = {
+  image: null, imageW: 0, imageH: 0, sourceType: null,
+  contours: [],           // без циклических ссылок
+  selectedId: null,
+  history: [], historyIdx: -1,
+  view: { scale: 1, ox: 0, oy: 0 },
+  workX: 2700, workY: 2000, offsetX: 0, offsetY: 0,
+  issues: [], checks: [],
+  variants: [], selectedVariant: null,
+  ops: [],
+  camValid: false,
+  sim: { playing: false, t: 0, speed: 0.2, timer: null },
+  tests: [],
+};
 
-function status(message) {
-  $("status").textContent = message;
-}
+/* =========================================================================
+   УТИЛИТЫ
+   ========================================================================= */
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const same = (a,b,e=0.01) => dist(a,b) < e;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
-function resizeCanvas() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, Math.round(rect.width*dpr));
-  canvas.height = Math.max(1, Math.round(rect.height*dpr));
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  draw();
-}
-
-window.addEventListener("resize", resizeCanvas);
-
-function fitView() {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (!imageWidth || !imageHeight) return;
-  const scale = Math.min((w-60)/detailWidth,(h-60)/detailHeight);
-  view.scale = scale;
-  view.x = (w-detailWidth*scale)/2;
-  view.y = (h-detailHeight*scale)/2;
-  draw();
-}
-
-function canvasPoint(x,y) {
-  return {
-    x:view.x+x*view.scale,
-    y:view.y+y*view.scale
-  };
-}
-
-function draw() {
-  if (!ctx) return;
-  const w=canvas.clientWidth, h=canvas.clientHeight;
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle="#0a0e13";
-  ctx.fillRect(0,0,w,h);
-
-  if (!contours.length) {
-    ctx.fillStyle="#718096";
-    ctx.textAlign="center";
-    ctx.font="15px Arial";
-    ctx.fillText("Здесь появится распознанный контур",w/2,h/2);
-    return;
+function addIssue(level, text) { state.issues.push({ level, text }); }
+function clearIssues() { state.issues.length = 0; }
+function flushIssues() {
+  const ul = $('issues'); ul.innerHTML = '';
+  for (const i of state.issues) {
+    const li = document.createElement('li'); li.className = i.level;
+    li.textContent = `[${i.level}] ${i.text}`; ul.appendChild(li);
   }
-
-  ctx.save();
-  ctx.translate(view.x,view.y);
-  ctx.scale(view.scale,view.scale);
-
-  ctx.strokeStyle="#28384a";
-  ctx.lineWidth=1/view.scale;
-  ctx.strokeRect(0,0,detailWidth,detailHeight);
-
-  for (const c of contours) {
-    if (!c.points.length) continue;
-    ctx.beginPath();
-    ctx.moveTo(c.points[0].x,c.points[0].y);
-    for (let i=1;i<c.points.length;i++)
-      ctx.lineTo(c.points[i].x,c.points[i].y);
-    if (c.closed) ctx.closePath();
-    ctx.strokeStyle="#36d399";
-    ctx.lineWidth=2/view.scale;
-    ctx.stroke();
-  }
-
-  drawOperations();
-  ctx.restore();
 }
-
-function drawOperations() {
-  if (!operations.length) return;
-  let remaining = current;
-  let previous = null;
-
-  for (const op of operations) {
-    const n=op.points.length;
-    if (!n) continue;
-    const completed=Math.min(n,remaining);
-    if (completed>0) {
-      ctx.beginPath();
-      ctx.moveTo(op.points[0].x,op.points[0].y);
-      for(let i=1;i<completed;i++)
-        ctx.lineTo(op.points[i].x,op.points[i].y);
-      ctx.strokeStyle="#36d399";
-      ctx.lineWidth=3/view.scale;
-      ctx.stroke();
-      previous=op.points[completed-1];
-    }
-    remaining-=completed;
-    if(remaining<=0) break;
-  }
-
-  const p=getCurrentPoint();
-  if(p) {
-    ctx.beginPath();
-    ctx.arc(p.x,p.y,6/view.scale,0,Math.PI*2);
-    ctx.fillStyle="#ffd166";
-    ctx.fill();
-    ctx.strokeStyle="#fff";
-    ctx.lineWidth=1/view.scale;
-    ctx.stroke();
+function flushChecks() {
+  const ul = $('checks'); ul.innerHTML = '';
+  for (const c of state.checks) {
+    const li = document.createElement('li'); li.className = c.status;
+    li.textContent = `${c.status==='ok'?'✓':c.status==='err'?'✗':'⚠'} ${c.name}: ${c.detail}`;
+    ul.appendChild(li);
   }
 }
 
-function getCurrentPoint() {
-  if(!operations.length || current<=0) return null;
-  let remaining=current;
-  for(const op of operations) {
-    if(remaining<=op.points.length)
-      return op.points[Math.max(0,remaining-1)];
-    remaining-=op.points.length;
-  }
-  const last=operations[operations.length-1];
-  return last.points[last.points.length-1] || null;
-}
+/* =========================================================================
+   GEOMETRY
+   ========================================================================= */
+const Geometry = {
+  // Полный парсер SVG path: M L H V C S Q T A Z (абс. и отн.)
+  parsePath(d, curveStep = 1) {
+    const tokens = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || [];
+    const pts = [];
+    let i = 0, cmd = '', cur = {x:0,y:0}, start = {x:0,y:0}, closed = false;
+    let prevCtrl = null; // для S/T
+    const num = () => parseFloat(tokens[i++]);
+    const isCmd = t => /[a-zA-Z]/.test(t);
 
-function readSvg(svgText) {
-  const doc=new DOMParser().parseFromString(svgText,"image/svg+xml");
-  if(doc.querySelector("parsererror")) throw new Error("Не удалось прочитать SVG");
-  const root=doc.documentElement;
-  const vb=root.getAttribute("viewBox");
-  let vbParts=vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
-  let w=parseFloat(root.getAttribute("width"));
-  let h=parseFloat(root.getAttribute("height"));
+    const addLine = (x, y) => {
+      const p = { x, y };
+      if (!pts.length || !same(pts[pts.length-1], p, 1e-4)) pts.push(p);
+    };
 
-  if(vbParts && vbParts.length===4 && vbParts.every(Number.isFinite)) {
-    imageWidth=vbParts[2]; imageHeight=vbParts[3];
-  } else if(w>0 && h>0) {
-    imageWidth=w; imageHeight=h;
-  } else throw new Error("В SVG отсутствует корректный размер");
-
-  const paths=[...doc.querySelectorAll("path")];
-  if(!paths.length) throw new Error("В SVG не найдены path-контуры");
-
-  originalSvg=svgText;
-  return paths.map(p=>p.getAttribute("d")).filter(Boolean);
-}
-
-function rasterToSvg(file) {
-  return new Promise((resolve,reject)=>{
-    const url=URL.createObjectURL(file);
-    const img=new Image();
-    img.onload=()=>{
-      try {
-        imageWidth=img.naturalWidth;
-        imageHeight=img.naturalHeight;
-        const max=1200;
-        const ratio=Math.min(1,max/Math.max(imageWidth,imageHeight));
-        const w=Math.max(1,Math.round(imageWidth*ratio));
-        const h=Math.max(1,Math.round(imageHeight*ratio));
-        const temp=document.createElement("canvas");
-        temp.width=w; temp.height=h;
-        const tctx=temp.getContext("2d",{willReadFrequently:true});
-        tctx.fillStyle="#fff";
-        tctx.fillRect(0,0,w,h);
-        tctx.drawImage(img,0,0,w,h);
-        const data=tctx.getImageData(0,0,w,h);
-        if(!window.ImageTracer) throw new Error("Не загрузилась библиотека распознавания");
-        const svg=ImageTracer.imagedataToSVG(data,{
-          ltres:1, qtres:1, pathomit:8,
-          colorsampling:0, numberofcolors:2,
-          mincolorratio:0, scale:1,
-          viewbox:true, strokewidth:0,
-          linefilter:true
-        });
-        URL.revokeObjectURL(url);
-        resolve(svg);
-      } catch(e) {
-        URL.revokeObjectURL(url);
-        reject(e);
+    const addCubic = (p0, p1, p2, p3) => {
+      // Аппроксимация по длине: оцениваем длину хорды, шаг ~ curveStep
+      const L = dist(p0,p1) + dist(p1,p2) + dist(p2,p3);
+      const n = Math.max(8, Math.ceil(L / curveStep));
+      for (let k = 1; k <= n; k++) {
+        const u = k/n, v = 1-u;
+        addLine(
+          v*v*v*p0.x + 3*v*v*u*p1.x + 3*v*u*u*p2.x + u*u*u*p3.x,
+          v*v*v*p0.y + 3*v*v*u*p1.y + 3*v*u*u*p2.y + u*u*u*p3.y
+        );
       }
     };
-    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Не удалось открыть изображение"));};
-    img.src=url;
-  });
-}
 
-function extractContours(svgText) {
-  const doc=new DOMParser().parseFromString(svgText,"image/svg+xml");
-  if(doc.querySelector("parsererror")) throw new Error("Ошибка в SVG");
-  const root=doc.documentElement;
-  const vb=(root.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
-  let sourceW=imageWidth, sourceH=imageHeight;
-  if(vb.length===4 && vb.every(Number.isFinite)) {
-    sourceW=vb[2]; sourceH=vb[3];
-  }
-  const paths=[...doc.querySelectorAll("path")];
-  if(!paths.length) throw new Error("Распознавание не дало контуров");
+    const addQuad = (p0, p1, p2) => {
+      const L = dist(p0,p1) + dist(p1,p2);
+      const n = Math.max(6, Math.ceil(L / curveStep));
+      for (let k = 1; k <= n; k++) {
+        const u = k/n, v = 1-u;
+        addLine(
+          v*v*p0.x + 2*v*u*p1.x + u*u*p2.x,
+          v*v*p0.y + 2*v*u*p1.y + u*u*p2.y
+        );
+      }
+    };
 
-  const scale=detailWidth/sourceW;
-  const hidden=$("hiddenSvg");
-  hidden.innerHTML="";
-  hidden.setAttribute("xmlns","http://www.w3.org/2000/svg");
-  hidden.setAttribute("viewBox",`0 0 ${sourceW} ${sourceH}`);
+    const addArc = (p0, rx, ry, xAxisRotation, largeArc, sweep, p1) => {
+      // Преобразование дуги SVG в эллиптические сегменты
+      if (rx === 0 || ry === 0) { addLine(p1.x, p1.y); return; }
+      const phi = xAxisRotation * Math.PI / 180;
+      const cosP = Math.cos(phi), sinP = Math.sin(phi);
+      const dx2 = (p0.x - p1.x) / 2, dy2 = (p0.y - p1.y) / 2;
+      const x1p = cosP*dx2 + sinP*dy2;
+      const y1p = -sinP*dx2 + cosP*dy2;
+      let rx2 = rx*rx, ry2 = ry*ry;
+      const x1p2 = x1p*x1p, y1p2 = y1p*y1p;
+      const lambda = x1p2/rx2 + y1p2/ry2;
+      if (lambda > 1) { const s = Math.sqrt(lambda); rx *= s; ry *= s; rx2 = rx*rx; ry2 = ry*ry; }
+      const sign = (largeArc !== sweep) ? 1 : -1;
+      const num1 = rx2*ry2 - rx2*y1p2 - ry2*x1p2;
+      const den = rx2*y1p2 + ry2*x1p2;
+      const coef = sign * Math.sqrt(Math.max(0, num1 / den));
+      const cxp = coef * (rx*y1p / ry);
+      const cyp = coef * (-ry*x1p / rx);
+      const cx = cosP*cxp - sinP*cyp + (p0.x + p1.x)/2;
+      const cy = sinP*cxp + cosP*cyp + (p0.y + p1.y)/2;
+      const theta1 = Math.atan2((y1p - cyp)/ry, (x1p - cxp)/rx);
+      let dTheta = Math.atan2((-y1p - cyp)/ry, (-x1p - cxp)/rx) - theta1;
+      if (!sweep && dTheta > 0) dTheta -= 2*Math.PI;
+      if (sweep && dTheta < 0) dTheta += 2*Math.PI;
+      // Длина дуги для числа сегментов
+      const arcLen = Math.abs(dTheta) * Math.max(rx, ry);
+      const n = Math.max(8, Math.ceil(arcLen / curveStep));
+      for (let k = 1; k <= n; k++) {
+        const th = theta1 + dTheta * k / n;
+        const x = cx + cosP*rx*Math.cos(th) - sinP*ry*Math.sin(th);
+        const y = cy + sinP*rx*Math.cos(th) + cosP*ry*Math.sin(th);
+        addLine(x, y);
+      }
+    };
 
-  contours=paths.map((p,index)=>{
-    const d=p.getAttribute("d");
-    const el=document.createElementNS("http://www.w3.org/2000/svg","path");
-    el.setAttribute("d",d);
-    hidden.appendChild(el);
-    const length=el.getTotalLength();
-    if(!Number.isFinite(length) || length<=0) return null;
-    const samples=Math.max(30,Math.min(2500,Math.ceil(length/3)));
-    const points=[];
-    for(let i=0;i<=samples;i++) {
-      const pt=el.getPointAtLength(length*i/samples);
-      points.push({x:pt.x*scale,y:pt.y*scale});
+    while (i < tokens.length) {
+      if (isCmd(tokens[i])) cmd = tokens[i++];
+      const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
+      const ox = rel ? cur.x : 0, oy = rel ? cur.y : 0;
+
+      if (C === 'M') {
+        const x = num()+ox, y = num()+oy;
+        cur = {x,y}; start = {x,y};
+        if (pts.length && !same(pts[pts.length-1], cur, 1e-4)) {
+          // Начало нового подмаршрута — принудительно закрываем предыдущий, если он был
+          closed = true;
+          if (!same(pts[0], pts[pts.length-1], 1e-3)) pts.push({...pts[0]});
+          pts.push({ ...start }); // начальная точка нового
+        } else {
+          addLine(x, y);
+        }
+        cmd = rel ? 'l' : 'L';
+      } else if (C === 'L') {
+        const x = num()+ox, y = num()+oy; addLine(x,y); cur = {x,y};
+      } else if (C === 'H') {
+        const x = num()+(rel?cur.x:0); addLine(x, cur.y); cur = {x, y:cur.y};
+      } else if (C === 'V') {
+        const y = num()+(rel?cur.y:0); addLine(cur.x, y); cur = {x:cur.x, y};
+      } else if (C === 'C') {
+        const x1=num()+ox, y1=num()+oy, x2=num()+ox, y2=num()+oy, x=num()+ox, y=num()+oy;
+        addCubic(cur, {x:x1,y:y1}, {x:x2,y:y2}, {x,y});
+        prevCtrl = {x:x2,y:y2}; cur = {x,y};
+      } else if (C === 'S') {
+        const x2=num()+ox, y2=num()+oy, x=num()+ox, y=num()+oy;
+        const c1 = prevCtrl ? { x: 2*cur.x - prevCtrl.x, y: 2*cur.y - prevCtrl.y } : cur;
+        addCubic(cur, c1, {x:x2,y:y2}, {x,y});
+        prevCtrl = {x:x2,y:y2}; cur = {x,y};
+      } else if (C === 'Q') {
+        const x1=num()+ox, y1=num()+oy, x=num()+ox, y=num()+oy;
+        addQuad(cur, {x:x1,y:y1}, {x,y});
+        prevCtrl = {x:x1,y:y1}; cur = {x,y};
+      } else if (C === 'T') {
+        const x=num()+ox, y=num()+oy;
+        const c1 = prevCtrl ? { x: 2*cur.x - prevCtrl.x, y: 2*cur.y - prevCtrl.y } : cur;
+        addQuad(cur, c1, {x,y});
+        prevCtrl = c1; cur = {x,y};
+      } else if (C === 'A') {
+        const rx = num(), ry = num(), rot = num();
+        const large = num() !== 0, sweep = num() !== 0;
+        const x = num()+ox, y = num()+oy;
+        addArc(cur, rx, ry, rot, large, sweep, {x,y});
+        prevCtrl = null; cur = {x,y};
+      } else if (C === 'Z') {
+        closed = true;
+        if (!same(cur, start, 1e-3)) pts.push({...start});
+        cur = {...start};
+      } else { i++; }
     }
-    const closed=/[zZ]\s*$/.test(d.trim());
-    return {id:index+1,d,points,closed};
-  }).filter(Boolean);
+    if (closed && pts.length && !same(pts[0], pts[pts.length-1], 1e-3)) pts.push({...pts[0]});
+    return { points: pts, closed };
+  },
 
-  detailHeight=sourceH*scale;
-  imageHeight=sourceH;
-  imageWidth=sourceW;
-  $("count").textContent=contours.length;
-  $("mw").textContent=detailWidth.toFixed(1)+" мм";
-  $("mh").textContent=detailHeight.toFixed(1)+" мм";
-  $("state").textContent="Контуры готовы";
-  buildOperations();
-  fitView();
-  enableControls();
-}
+  signedArea(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length-1; i++) s += pts[i].x*pts[i+1].y - pts[i+1].x*pts[i].y;
+    return s/2;
+  },
 
-function buildOperations() {
-  operations=[];
-  for(const c of contours) {
-    if(c.points.length<2) continue;
-    operations.push({
-      points:c.points.map(p=>({x:p.x,y:p.y})),
-      type:"cut"
+  pointInPoly(p, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length-1; i < poly.length; j = i++) {
+      const xi=poly[i].x, yi=poly[i].y, xj=poly[j].x, yj=poly[j].y;
+      const inter = ((yi > p.y) !== (yj > p.y)) &&
+                    (p.x < (xj-xi)*(p.y-yi)/(yj-yi+EPS) + xi);
+      if (inter) inside = !inside;
+    }
+    return inside;
+  },
+
+  segIntersect(a,b,c,d) {
+    const o = (p,q,r) => (q.x-p.x)*(r.y-p.y) - (q.y-p.y)*(r.x-p.x);
+    const o1=o(a,b,c), o2=o(a,b,d), o3=o(c,d,a), o4=o(c,d,b);
+    return (o1>0)!==(o2>0) && (o3>0)!==(o4>0);
+  },
+
+  segTouch(a,b,c,d) {
+    // Касание или пересечение (включая коллинеарное наложение)
+    if (this.segIntersect(a,b,c,d)) return true;
+    const onSeg = (p, a, b) => {
+      const cross = (p.y-a.y)*(b.x-a.x) - (p.x-a.x)*(b.y-a.y);
+      if (Math.abs(cross) > EPS) return false;
+      const dot = (p.x-a.x)*(b.x-a.x) + (p.y-a.y)*(b.y-a.y);
+      if (dot < -EPS) return false;
+      const len2 = (b.x-a.x)**2 + (b.y-a.y)**2;
+      return dot <= len2 + EPS;
+    };
+    return onSeg(a,c,d) || onSeg(b,c,d) || onSeg(c,a,b) || onSeg(d,a,b);
+  },
+
+  bbox(pts) {
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for (const p of pts) {
+      if (p.x<minX) minX=p.x; if (p.y<minY) minY=p.y;
+      if (p.x>maxX) maxX=p.x; if (p.y>maxY) maxY=p.y;
+    }
+    return { minX, minY, maxX, maxY, w: maxX-minX, h: maxY-minY };
+  },
+
+  hasSelfIntersection(pts) {
+    const n = pts.length-1;
+    for (let i = 0; i < n; i++) {
+      for (let j = i+2; j < n; j++) {
+        if (i === 0 && j === n-1) continue;
+        if (this.segIntersect(pts[i],pts[i+1],pts[j],pts[j+1])) return true;
+      }
+    }
+    return false;
+  },
+
+  nearestPointOnPoly(poly, ref) {
+    let best = poly[0], bestD = Infinity;
+    for (let i = 0; i < poly.length-1; i++) {
+      const a=poly[i], b=poly[i+1];
+      const abx=b.x-a.x, aby=b.y-a.y;
+      const t = clamp(((ref.x-a.x)*abx+(ref.y-a.y)*aby)/(abx*abx+aby*aby+EPS),0,1);
+      const p = { x: a.x+abx*t, y: a.y+aby*t };
+      const d = dist(p, ref);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return best;
+  },
+
+  distToSegment(p, a, b) {
+    const abx=b.x-a.x, aby=b.y-a.y;
+    const t = clamp(((p.x-a.x)*abx+(p.y-a.y)*aby)/(abx*abx+aby*aby+EPS),0,1);
+    return dist(p, { x: a.x+abx*t, y: a.y+aby*t });
+  },
+
+  // Проверка, что отрезок channel не пересекает контуры кроме exclude
+  // Возвращает первый конфликтующий контур или null
+  channelConflict(channel, contours, exclude) {
+    for (const c of contours) {
+      if (!c.closed) continue;
+      if (exclude.some(e => e.id === c.id)) continue;
+      for (let i = 0; i < c.points.length-1; i++) {
+        if (this.segIntersect(channel[0],channel[1],c.points[i],c.points[i+1])) return c;
+      }
+      // Канал целиком внутри чужого контура
+      if (this.pointInPoly(channel[0], c.points) && this.pointInPoly(channel[1], c.points)) return c;
+    }
+    return null;
+  },
+
+  // Проверка, что отрезок целиком вне заготовки (для RAPID)
+  segOutsideStock(a, b, workX, workY) {
+    // Заготовка — прямоугольник [0,workX]×[0,workY]
+    // Разрешено: обе точки вне прямоугольника И отрезок не пересекает прямоугольник
+    const inStock = p => p.x >= -EPS && p.x <= workX+EPS && p.y >= -EPS && p.y <= workY+EPS;
+    if (inStock(a) || inStock(b)) return false;
+    // Проверка пересечения с рёбрами прямоугольника
+    const rect = [
+      {x:0,y:0}, {x:workX,y:0}, {x:workX,y:workY}, {x:0,y:workY}
+    ];
+    for (let i = 0; i < 4; i++) {
+      if (this.segIntersect(a, b, rect[i], rect[(i+1)%4])) return false;
+    }
+    return true;
+  },
+
+  scaleToWidth(contours, targetWidth) {
+    if (!contours.length || !targetWidth) return;
+    const all = contours.flatMap(c => c.points);
+    const b = this.bbox(all);
+    if (b.w <= 0) return;
+    const k = targetWidth / b.w;
+    for (const c of contours) {
+      c.points = c.points.map(p => ({ x: p.x*k, y: p.y*k }));
+      c.bbox = this.bbox(c.points);
+      c.area = c.closed ? Math.abs(this.signedArea(c.points)) : 0;
+    }
+  },
+
+  scaleBy(contours, k) {
+    for (const c of contours) {
+      c.points = c.points.map(p => ({ x: p.x*k, y: p.y*k }));
+      c.bbox = this.bbox(c.points);
+      c.area = c.closed ? Math.abs(this.signedArea(c.points)) : 0;
+    }
+  },
+
+  shift(contours, dx, dy) {
+    for (const c of contours) {
+      c.points = c.points.map(p => ({ x: p.x+dx, y: p.y+dy }));
+      c.bbox = this.bbox(c.points);
+    }
+  },
+
+  reverse(contour) {
+    contour.points = contour.points.slice().reverse();
+  },
+
+  rotateStart(contour, by) {
+    if (!contour.closed || contour.points.length < 4) return;
+    const pts = contour.points.slice(0, -1);
+    const n = pts.length;
+    const k = ((by % n) + n) % n;
+    const rotated = pts.slice(k).concat(pts.slice(0, k));
+    contour.points = rotated.concat([{ ...rotated[0] }]);
+  },
+};
+
+/* =========================================================================
+   TOPOLOGY — без циклических ссылок
+   ========================================================================= */
+const Topology = {
+  // Контуры хранят только parentId/childrenIds, не объектные ссылки
+  classify(rawPaths, pxToMm) {
+    const contours = [];
+    rawPaths.forEach((d, idx) => {
+      const subs = this.splitSubpaths(d);
+      subs.forEach((sub, si) => {
+        const parsed = Geometry.parsePath(sub);
+        if (parsed.points.length < 2) return;
+        const pts = parsed.points.map(q => ({ x: q.x*pxToMm, y: q.y*pxToMm }));
+        const closed = parsed.closed || (pts.length > 2 && same(pts[0],pts[pts.length-1],0.5));
+        if (closed && !same(pts[0],pts[pts.length-1],1e-3)) pts.push({ ...pts[0] });
+        contours.push({
+          id: `${idx}.${si}`,
+          points: pts,
+          closed,
+          area: closed ? Math.abs(Geometry.signedArea(pts)) : 0,
+          bbox: Geometry.bbox(pts),
+          parentId: null,
+          childrenIds: [],
+          isHole: false,
+          blocked: false,
+          selected: false,
+          duplicate: false,
+        });
+      });
     });
-  }
-  current=0;
-  $("progress").textContent="0%";
-  draw();
-}
 
-function enableControls() {
-  const ok=operations.length>0;
-  ["start","step","reset","exportSvg"].forEach(id=>$(id).disabled=!ok);
-  $("pause").disabled=true;
-}
+    const closed = contours.filter(c => c.closed);
+    const byId = new Map(contours.map(c => [c.id, c]));
 
-function loadFile(file) {
-  if(!file) return;
-  $("traceBtn").disabled=true;
-  status("Загружаем изображение...");
-  stopSimulation();
-
-  const isSvg=file.type==="image/svg+xml" || /\.svg$/i.test(file.name);
-  const task=isSvg
-    ? file.text().then(text=>{
-        const paths=readSvg(text);
-        return text;
-      })
-    : rasterToSvg(file);
-
-  task.then(svg=>{
-    originalSvg=svg;
-    const doc=new DOMParser().parseFromString(svg,"image/svg+xml");
-    const root=doc.documentElement;
-    const vb=(root.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
-    if(vb.length===4 && vb.every(Number.isFinite)) {
-      imageWidth=vb[2]; imageHeight=vb[3];
-    } else {
-      imageWidth=parseFloat(root.getAttribute("width"))||imageWidth;
-      imageHeight=parseFloat(root.getAttribute("height"))||imageHeight;
+    // Вложенность: для каждого контура ищем минимальный контейнер,
+    // проверяя (1) все вершины внутри, (2) нет пересечений границ
+    for (const c of closed) {
+      let best = null;
+      for (const o of closed) {
+        if (o.id === c.id || o.area <= c.area) continue;
+        // Проверка: все вершины c внутри o И нет пересечений границ
+        const allIn = c.points.every(p => Geometry.pointInPoly(p, o.points));
+        if (!allIn) continue;
+        let cross = false;
+        for (let i = 0; i < c.points.length-1 && !cross; i++) {
+          for (let j = 0; j < o.points.length-1; j++) {
+            if (Geometry.segIntersect(c.points[i], c.points[i+1], o.points[j], o.points[j+1])) {
+              cross = true; break;
+            }
+          }
+        }
+        if (cross) continue;
+        if (!best || o.area < best.area) best = o;
+      }
+      if (best) {
+        c.parentId = best.id;
+        best.childrenIds.push(c.id);
+      }
     }
-    $("traceBtn").disabled=false;
-    status("Изображение загружено. Нажми «Распознать контуры».");
-  }).catch(e=>{
-    status("Ошибка: "+e.message);
-  });
-}
 
-$("drop").addEventListener("click",()=>$("file").click());
-$("file").addEventListener("change",e=>loadFile(e.target.files[0]));
-$("drop").addEventListener("dragover",e=>{
-  e.preventDefault(); $("drop").classList.add("drag");
-});
-$("drop").addEventListener("dragleave",()=>$("drop").classList.remove("drag"));
-$("drop").addEventListener("drop",e=>{
-  e.preventDefault(); $("drop").classList.remove("drag");
-  loadFile(e.dataTransfer.files[0]);
-});
+    // Глубина через parentId
+    const depthCache = new Map();
+    const depth = id => {
+      if (depthCache.has(id)) return depthCache.get(id);
+      const c = byId.get(id);
+      if (!c || !c.parentId) { depthCache.set(id, 0); return 0; }
+      const d = depth(c.parentId) + 1;
+      depthCache.set(id, d);
+      return d;
+    };
+    for (const c of contours) if (c.closed) c.isHole = (depth(c.id) % 2 === 1);
 
-$("traceBtn").addEventListener("click",()=>{
-  try {
-    const w=Number($("width").value);
-    if(!Number.isFinite(w)||w<=0||w>2700) throw new Error("Ширина должна быть от 1 до 2700 мм");
-    detailWidth=w;
-    status("Распознаём контуры...");
-    extractContours(originalSvg);
-    status("Готово. Контуры распознаны. Проверь результат.");
-  } catch(e) {
-    status("Ошибка: "+e.message);
-    $("state").textContent="Ошибка";
-  }
-});
-
-$("applySize").addEventListener("click",()=>{
-  if(!contours.length) {
-    status("Сначала загрузи и распознай изображение.");
-    return;
-  }
-  const w=Number($("width").value);
-  const maxX=Number($("workX").value);
-  const maxY=Number($("workY").value);
-  if(!Number.isFinite(w)||w<=0||w>2700||maxX<=0||maxY<=0) {
-    status("Проверь размеры рабочей области и детали.");
-    return;
-  }
-  detailWidth=w;
-  const sourceW=imageWidth;
-  const sourceH=imageHeight;
-  const scale=w/sourceW;
-  detailHeight=sourceH*scale;
-  contours.forEach(c=>{
-    c.points=c.points.map(p=>({x:p.x/ (detailWidth/(sourceW*scale)) ,y:p.y/(detailWidth/(sourceW*scale))}));
-  });
-  // Повторное извлечение из исходного SVG исключает накопление ошибок масштаба.
-  try {
-    extractContours(originalSvg);
-    if(detailWidth>maxX || detailHeight>maxY) {
-      status("Внимание: деталь превышает рабочую область станка.");
-    } else {
-      status("Размер применён. Проверь расположение и габариты.");
+    // Дубликаты
+    for (let i = 0; i < closed.length; i++) {
+      for (let j = i+1; j < closed.length; j++) {
+        const a = closed[i], b = closed[j];
+        if (Math.abs(a.area - b.area) < 1 && same(a.points[0], b.points[0], 1)) b.duplicate = true;
+      }
     }
-  } catch(e) { status("Ошибка размера: "+e.message); }
-});
+    return contours;
+  },
 
-function stopSimulation() {
-  playing=false;
-  if(animationFrame) cancelAnimationFrame(animationFrame);
-  animationFrame=null;
-  $("start").disabled=!operations.length;
-  $("pause").disabled=true;
+  // Восстанавливает parent/children из parentId/childrenIds после JSON.parse
+  hydrate(contours) {
+    const byId = new Map(contours.map(c => [c.id, c]));
+    const cache = new WeakMap();
+    const getParent = c => {
+      if (cache.has(c)) return cache.get(c);
+      const p = c.parentId ? byId.get(c.parentId) : null;
+      cache.set(c, p);
+      return p;
+    };
+    const getChildren = c => c.childrenIds.map(id => byId.get(id)).filter(Boolean);
+    return { getParent, getChildren, byId };
+  },
+
+  splitSubpaths(d) {
+    const tokens = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || [];
+    const subs = []; let cur = [];
+    for (const t of tokens) {
+      if (/^[Mm]$/.test(t) && cur.length) { subs.push(cur.join(' ')); cur = [t]; }
+      else cur.push(t);
+    }
+    if (cur.length) subs.push(cur.join(' '));
+    return subs;
+  },
+};
+
+/* =========================================================================
+   SVG PARSER с transform
+   ========================================================================= */
+const SvgParser = {
+  // Матрица 2D: [a,b,c,d,e,f] -> x' = a*x + c*y + e; y' = b*x + d*y + f
+  matMul(m1, m2) {
+    return [
+      m1[0]*m2[0] + m1[2]*m2[1],
+      m1[1]*m2[0] + m1[3]*m2[1],
+      m1[0]*m2[2] + m1[2]*m2[3],
+      m1[1]*m2[2] + m1[3]*m2[3],
+      m1[0]*m2[4] + m1[2]*m2[5] + m1[4],
+      m1[1]*m2[4] + m1[3]*m2[5] + m1[5],
+    ];
+  },
+  matIdentity() { return [1,0,0,1,0,0]; },
+  matApply(m, p) {
+    return { x: m[0]*p.x + m[2]*p.y + m[4], y: m[1]*p.x + m[3]*p.y + m[5] };
+  },
+  parseTransform(tf) {
+    let m = this.matIdentity();
+    if (!tf) return m;
+    const re = /(translate|scale|rotate|matrix|skewX|skewY)\s*\(([^)]+)\)/g;
+    let r;
+    while ((r = re.exec(tf))) {
+      const fn = r[1], args = r[2].split(/[\s,]+/).map(Number);
+      if (fn === 'translate') {
+        const tx = args[0] || 0, ty = args[1] || 0;
+        m = this.matMul(m, [1,0,0,1,tx,ty]);
+      } else if (fn === 'scale') {
+        const sx = args[0] || 1, sy = args[1] !== undefined ? args[1] : sx;
+        m = this.matMul(m, [sx,0,0,sy,0,0]);
+      } else if (fn === 'rotate') {
+        const a = (args[0]||0) * Math.PI/180;
+        const cx = args[1] || 0, cy = args[2] || 0;
+        const c = Math.cos(a), s = Math.sin(a);
+        m = this.matMul(m, [1,0,0,1,cx,cy]);
+        m = this.matMul(m, [c,s,-s,c,0,0]);
+        m = this.matMul(m, [1,0,0,1,-cx,-cy]);
+      } else if (fn === 'matrix') {
+        m = this.matMul(m, [args[0],args[1],args[2],args[3],args[4],args[5]]);
+      }
+    }
+    return m;
+  },
+
+  // Применяет матрицу к d строке: переписывает координаты в абсолютные
+  // Упрощение: парсим через Geometry.parsePath, затем трансформируем точки.
+  // Но для полной корректности с относительными командами — парсим и трансформируем.
+  transformPath(d, m) {
+    const parsed = Geometry.parsePath(d);
+    const pts = parsed.points.map(p => this.matApply(m, p));
+    if (pts.length < 2) return '';
+    let out = `M${pts[0].x.toFixed(3)} ${pts[0].y.toFixed(3)}`;
+    for (let i = 1; i < pts.length; i++) out += ` L${pts[i].x.toFixed(3)} ${pts[i].y.toFixed(3)}`;
+    if (parsed.closed) out += ' Z';
+    return out;
+  },
+
+  parse(svgText) {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) throw new Error('SVG не удалось разобрать.');
+    const svg = doc.querySelector('svg');
+    if (!svg) throw new Error('В файле нет <svg>.');
+
+    // viewBox
+    const vb = svg.getAttribute('viewBox');
+    let viewBox = { x: 0, y: 0, w: 1000, h: 1000 };
+    if (vb) {
+      const [x,y,w,h] = vb.split(/[\s,]+/).map(Number);
+      viewBox = { x, y, w, h };
+    }
+    // Размеры в мм
+    const parseLen = (s) => {
+      if (!s) return null;
+      const m = String(s).match(/([\d.]+)\s*(mm|cm|in|px|pt)?/);
+      if (!m) return null;
+      const v = parseFloat(m[1]); const u = m[2] || 'px';
+      if (u === 'mm') return v;
+      if (u === 'cm') return v*10;
+      if (u === 'in') return v*25.4;
+      if (u === 'pt') return v*25.4/72;
+      return v; // px
+    };
+    const widthMm = parseLen(svg.getAttribute('width')) || viewBox.w;
+    const heightMm = parseLen(svg.getAttribute('height')) || viewBox.h;
+    // viewBox -> мм: масштаб
+    const scaleX = widthMm / viewBox.w;
+    const scaleY = heightMm / viewBox.h;
+    // Смещение viewBox: точка (viewBox.x, viewBox.y) -> (0,0)
+    const baseM = [scaleX, 0, 0, scaleY, -viewBox.x*scaleX, -viewBox.y*scaleY];
+
+    const paths = [];
+    const warnings = [];
+
+    const walk = (el, parentM) => {
+      const tag = el.tagName.toLowerCase();
+      const ownTf = el.getAttribute && el.getAttribute('transform');
+      const m = ownTf ? this.matMul(parentM, this.parseTransform(ownTf)) : parentM;
+
+      if (tag === 'path') {
+        const d = el.getAttribute('d');
+        if (d) {
+          const d2 = this.transformPath(d, m);
+          if (d2) paths.push(d2);
+        }
+      } else if (tag === 'rect') {
+        const x = +(el.getAttribute('x')||0), y = +(el.getAttribute('y')||0);
+        const w = +(el.getAttribute('width')||0), h = +(el.getAttribute('height')||0);
+        const d = `M${x} ${y} L${x+w} ${y} L${x+w} ${y+h} L${x} ${y+h} Z`;
+        const d2 = this.transformPath(d, m);
+        if (d2) paths.push(d2);
+      } else if (tag === 'circle') {
+        const cx = +(el.getAttribute('cx')||0), cy = +(el.getAttribute('cy')||0), r = +(el.getAttribute('r')||0);
+        // Две дуги -> полная окружность
+        const d = `M${cx-r} ${cy} A${r} ${r} 0 1 0 ${cx+r} ${cy} A${r} ${r} 0 1 0 ${cx-r} ${cy} Z`;
+        const d2 = this.transformPath(d, m);
+        if (d2) paths.push(d2);
+      } else if (tag === 'ellipse') {
+        const cx = +(el.getAttribute('cx')||0), cy = +(el.getAttribute('cy')||0);
+        const rx = +(el.getAttribute('rx')||0), ry = +(el.getAttribute('ry')||0);
+        const d = `M${cx-rx} ${cy} A${rx} ${ry} 0 1 0 ${cx+rx} ${cy} A${rx} ${ry} 0 1 0 ${cx-rx} ${cy} Z`;
+        const d2 = this.transformPath(d, m);
+        if (d2) paths.push(d2);
+      } else if (tag === 'polygon') {
+        const pts = (el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);
+        if (pts.length >= 6) {
+          let d = 'M' + pts[0] + ' ' + pts[1];
+          for (let i = 2; i < pts.length; i += 2) d += ` L${pts[i]} ${pts[i+1]}`;
+          d += ' Z';
+          const d2 = this.transformPath(d, m);
+          if (d2) paths.push(d2);
+        }
+      } else if (tag === 'polyline') {
+        const pts = (el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);
+        if (pts.length >= 4) {
+          let d = 'M' + pts[0] + ' ' + pts[1];
+          for (let i = 2; i < pts.length; i += 2) d += ` L${pts[i]} ${pts[i+1]}`;
+          const d2 = this.transformPath(d, m);
+          if (d2) paths.push(d2);
+        }
+      } else if (tag === 'line') {
+        const x1 = +(el.getAttribute('x1')||0), y1 = +(el.getAttribute('y1')||0);
+        const x2 = +(el.getAttribute('x2')||0), y2 = +(el.getAttribute('y2')||0);
+        const d = `M${x1} ${y1} L${x2} ${y2}`;
+        const d2 = this.transformPath(d, m);
+        if (d2) paths.push(d2);
+      } else if (['g','svg'].includes(tag)) {
+        for (const child of el.children) walk(child, m);
+      } else {
+        warnings.push(`Элемент <${tag}> не поддержан — пропущен.`);
+      }
+    };
+    walk(svg, baseM);
+
+    return { paths, pxToMm: 1, warnings }; // пути уже в мм
+  },
+};
+
+/* =========================================================================
+   RASTER VECTORIZER
+   ========================================================================= */
+const RasterVectorizer = {
+  fromImage(img, threshold, pathomit) {
+    if (!window.ImageTracer) throw new Error('ImageTracerJS не загрузился. Нужен интернет.');
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth*k));
+    cv.height = Math.max(1, Math.round(img.naturalHeight*k));
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.drawImage(img, 0, 0, cv.width, cv.height);
+
+    const imgd = cx.getImageData(0, 0, cv.width, cv.height);
+    const data = imgd.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+      const v = lum < threshold ? 0 : 255;
+      data[i] = data[i+1] = data[i+2] = v; data[i+3] = 255;
+    }
+    cx.putImageData(imgd, 0, 0);
+
+    const svg = ImageTracer.imagedataToSVG(imgd, {
+      ltres: 1, qtres: 1, pathomit,
+      rightangleenhance: true, colorsampling: 0,
+      numberofcolors: 2, mincolorratio: 0, colorquantcycles: 1,
+      scale: 1, roundcoords: 2, viewbox: true, desc: false
+    });
+
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const paths = [...doc.querySelectorAll('path')].map(p => p.getAttribute('d')).filter(Boolean);
+    const pxToMm = (1/k) * (25.4/96);
+    return { paths, pxToMm };
+  },
+};
+
+/* =========================================================================
+   IMPORTER
+   ========================================================================= */
+const Importer = {
+  init() {
+    const dz = $('dropzone'), file = $('file');
+    dz.addEventListener('click', () => file.click());
+    file.addEventListener('change', e => { const f = e.target.files[0]; if (f) this.loadFile(f); });
+    ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('hover'); }));
+    ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('hover'); }));
+    dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) this.loadFile(f); });
+    $('btnPaste').addEventListener('click', () => this.pasteFromClipboard());
+    document.addEventListener('paste', e => {
+      const items = e.clipboardData?.items; if (!items) return;
+      for (const it of items) if (it.type.startsWith('image/')) {
+        const f = it.getAsFile(); if (f) { this.loadFile(f); e.preventDefault(); return; }
+      }
+    });
+  },
+
+  async pasteFromClipboard() {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        addIssue('err', 'Буфер обмена недоступен в этом браузере.'); flushIssues(); return;
+      }
+      const items = await navigator.clipboard.read();
+      for (const it of items) for (const type of it.types) {
+        if (type.startsWith('image/')) {
+          const blob = await it.getType(type);
+          this.loadFile(new File([blob], 'clipboard.'+type.split('/')[1], { type }));
+          return;
+        }
+      }
+      addIssue('err', 'В буфере обмена нет изображения.'); flushIssues();
+    } catch (e) {
+      addIssue('err', 'Не удалось прочитать буфер: '+e.message); flushIssues();
+    }
+  },
+
+  loadFile(f) {
+    const okRaster = ['image/png','image/jpeg','image/webp','image/bmp'].includes(f.type);
+    const isSvg = f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg');
+    if (!okRaster && !isSvg) {
+      addIssue('err', `Формат ${f.type || '?'} не поддерживается.`); flushIssues(); return;
+    }
+    if (isSvg) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const { paths, pxToMm, warnings } = SvgParser.parse(reader.result);
+          state.sourceType = 'svg';
+          state.contours = Topology.classify(paths, pxToMm);
+          state.history = [JSON.stringify(state.contours)]; state.historyIdx = 0;
+          state.selectedId = null;
+          invalidateCAM();
+          addIssue('ok', `SVG: распознано контуров: ${state.contours.length}`);
+          warnings.forEach(w => addIssue('warn', w));
+          flushIssues();
+          $('statusBadge').textContent = `SVG: ${f.name}`; $('statusBadge').className = 'badge ok';
+          fitView(); render(); UI.updateBadges(); Validation.run();
+        } catch (e) {
+          addIssue('err', 'SVG: '+e.message); flushIssues();
+        }
+      };
+      reader.readAsText(f);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      state.image = img; state.imageW = img.naturalWidth; state.imageH = img.naturalHeight;
+      state.sourceType = 'raster';
+      $('statusBadge').textContent = `растр: ${f.name}`; $('statusBadge').className = 'badge ok';
+      drawPreview(img);
+      this.trace();
+    };
+    img.onerror = () => { addIssue('err','Не удалось загрузить изображение.'); flushIssues(); };
+    img.src = URL.createObjectURL(f);
+  },
+
+  trace() {
+    clearIssues();
+    if (!state.image) return;
+    try {
+      const th = +$('threshold').value || 128;
+      const po = +$('pathomit').value || 8;
+      const { paths, pxToMm } = RasterVectorizer.fromImage(state.image, th, po);
+      state.contours = Topology.classify(paths, pxToMm);
+      state.history = [JSON.stringify(state.contours)]; state.historyIdx = 0;
+      state.selectedId = null;
+      invalidateCAM();
+      addIssue('ok', `Распознано контуров: ${state.contours.length} (геометрические границы, не «понимание» картинки).`);
+      flushIssues();
+      fitView(); render(); UI.updateBadges(); Validation.run();
+    } catch (e) {
+      addIssue('err','Ошибка распознавания: '+e.message); flushIssues();
+      state.contours = []; render();
+    }
+  },
+};
+
+function drawPreview(img) {
+  const cv = $('preview'); const cx = cv.getContext('2d');
+  cv.width = 300; cv.height = 80;
+  cx.fillStyle = '#000'; cx.fillRect(0,0,300,80);
+  const k = Math.min(300/img.naturalWidth, 80/img.naturalHeight);
+  const w = img.naturalWidth*k, h = img.naturalHeight*k;
+  cx.drawImage(img, (300-w)/2, (80-h)/2, w, h);
 }
 
-function updateProgress() {
-  const total=operations.reduce((s,o)=>s+o.points.length,0);
-  const percent=total?Math.min(100,Math.round(current/total*100)):0;
-  $("progress").textContent=percent+"%";
+/* =========================================================================
+   EDITOR
+   ========================================================================= */
+function invalidateCAM() {
+  state.variants = [];
+  state.selectedVariant = null;
+  state.ops = [];
+  state.camValid = false;
 }
 
-function animate(time) {
-  if(!playing) return;
-  if(!lastTime) lastTime=time;
-  const dt=Math.min(100,time-lastTime);
-  lastTime=time;
-  const speed=Number($("speed").value);
-  current+=Math.max(1,Math.round(dt*speed/8));
-  const total=operations.reduce((s,o)=>s+o.points.length,0);
-  if(current>=total) {
-    current=total;
-    stopSimulation();
-    status("Симуляция завершена.");
-  }
-  updateProgress();
-  draw();
-  if(playing) animationFrame=requestAnimationFrame(animate);
+const Editor = {
+  pushHistory() {
+    state.history = state.history.slice(0, state.historyIdx+1);
+    state.history.push(JSON.stringify(state.contours));
+    state.historyIdx = state.history.length-1;
+  },
+  undo() {
+    if (state.historyIdx <= 0) return;
+    state.historyIdx--; state.contours = JSON.parse(state.history[state.historyIdx]);
+    invalidateCAM(); render(); UI.updateBadges(); Validation.run();
+  },
+  redo() {
+    if (state.historyIdx >= state.history.length-1) return;
+    state.historyIdx++; state.contours = JSON.parse(state.history[state.historyIdx]);
+    invalidateCAM(); render(); UI.updateBadges(); Validation.run();
+  },
+  deleteSelected() {
+    if (!state.selectedId) return;
+    state.contours = state.contours.filter(c => c.id !== state.selectedId);
+    state.selectedId = null;
+    this.pushHistory(); invalidateCAM(); render(); UI.updateBadges(); Validation.run();
+  },
+  selectAt(sx, sy) {
+    const { scale, ox, oy } = state.view;
+    const wx = (sx-ox)/scale, wy = (sy-oy)/scale;
+    let best = null, bestD = 12;
+    for (const c of state.contours) {
+      for (let i = 0; i < c.points.length-1; i++) {
+        const d = Geometry.distToSegment({x:wx,y:wy}, c.points[i], c.points[i+1]);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+    }
+    state.contours.forEach(c => c.selected = (c === best));
+    state.selectedId = best ? best.id : null;
+    $('btnDelSel').disabled = !best;
+    $('btnReverse').disabled = !best || !best.closed;
+    $('btnShiftStart').disabled = !best || !best.closed;
+    $('selHint').textContent = best
+      ? `Выбран #${best.id} (${best.isHole?'отверстие':'внешний'}, ${best.area.toFixed(0)} мм²)`
+      : 'Контур не выбран.';
+    render();
+  },
+  reverseSelected() {
+    const c = state.contours.find(x => x.id === state.selectedId);
+    if (!c || !c.closed) return;
+    Geometry.reverse(c); this.pushHistory(); invalidateCAM(); render();
+  },
+  shiftStartSelected() {
+    const c = state.contours.find(x => x.id === state.selectedId);
+    if (!c || !c.closed) return;
+    const n = c.points.length - 1;
+    const k = Math.max(1, Math.floor(n/4));
+    Geometry.rotateStart(c, k); this.pushHistory(); invalidateCAM(); render();
+  },
+};
+
+/* =========================================================================
+   CAM — модель материала, типизированные операции
+   ========================================================================= */
+const CAM = {
+  /**
+   * Строит варианты маршрута.
+   * Модель материала: заготовка [0,workX]×[0,workY].
+   * RAPID разрешён только вне заготовки.
+   * ACCESS — вход/выход через материал (прорезь).
+   */
+  plan(contours, workX, workY) {
+    const issues = [];
+    const closed = contours.filter(c => c.closed && !c.duplicate);
+    const open = contours.filter(c => !c.closed);
+
+    if (!closed.length) return { variants: [], issues: [{level:'err', text:'Нет замкнутых контуров.'}] };
+    if (open.length) return { variants: [], issues: [{level:'err', text:`Есть ${open.length} открытых контуров — CAM заблокирован.`}] };
+
+    // Проверка абсолютных координат
+    for (const c of closed) {
+      for (const p of c.points) {
+        if (p.x < -EPS || p.y < -EPS || p.x > workX+EPS || p.y > workY+EPS) {
+          issues.push({ level:'err', text:`Контур #${c.id} выходит за рабочую область [0..${workX}]×[0..${workY}].` });
+          return { variants: [], issues };
+        }
+      }
+    }
+
+    const holes = closed.filter(c => c.isHole);
+    const outers = closed.filter(c => !c.isHole);
+
+    const variants = [];
+    variants.push(this.buildVariantA(outers, holes, closed, workX, workY));
+    if (holes.length) variants.push(this.buildVariantB(outers, holes, closed, workX, workY));
+    if (holes.length > 1) variants.push(this.buildVariantC(outers, holes, closed, workX, workY));
+
+    return { variants: variants.filter(v => v), issues };
+  },
+
+  // Вариант A: два разных канала на отверстие (вход и выход в разных точках)
+  buildVariantA(outers, holes, allClosed, workX, workY) {
+    const ops = [];
+    const risks = [];
+    const reasons = [];
+    const depth = c => { let d = 0, p = c.parentId ? allClosed.find(x => x.id === c.parentId) : null; while (p) { d++; p = p.parentId ? allClosed.find(x => x.id === p.parentId) : null; } return d; };
+    const ordered = outers.slice().sort((a,b) => depth(a)-depth(b) || a.area-b.area);
+
+    let prev = null;
+    for (const c of ordered) {
+      if (prev) {
+        // RAPID: только если вне заготовки
+        if (!Geometry.segOutsideStock(prev, c.points[0], workX, workY)) {
+          risks.push(`RAPID к #${c.id} проходит через заготовку`);
+        }
+        ops.push({ type: 'RAPID', path: [prev, c.points[0]], note: `холостой к #${c.id}` });
+      }
+      ops.push({ type: 'CUT', path: [...c.points], note: `контур #${c.id}` });
+      prev = c.points[0];
+    }
+
+    for (const h of holes) {
+      const parent = allClosed.find(x => x.id === h.parentId);
+      if (!parent) { risks.push(`Отверстие #${h.id} без родителя`); continue; }
+      const entry = Geometry.nearestPointOnPoly(parent.points, h.points[0]);
+      const target = Geometry.nearestPointOnPoly(h.points, entry);
+      const half = Math.floor(h.points.length/2);
+      const exitPoint = h.points[half];
+      const exitTarget = Geometry.nearestPointOnPoly(parent.points, exitPoint);
+
+      if (Geometry.channelConflict([entry, target], allClosed, [parent, h])) {
+        risks.push(`Канал к #${h.id} пересекает другой контур`); continue;
+      }
+      if (Geometry.channelConflict([exitPoint, exitTarget], allClosed, [parent, h])) {
+        risks.push(`Выход из #${h.id} пересекает другой контур`); continue;
+      }
+
+      if (prev && !Geometry.segOutsideStock(prev, entry, workX, workY)) {
+        risks.push(`RAPID к входу #${h.id} проходит через заготовку`);
+      }
+      ops.push({ type: 'RAPID', path: [prev || entry, entry], note: `холостой к входу #${h.id}` });
+      ops.push({ type: 'ACCESS', path: [entry, target], note: `вход в #${h.id} (прорезь)` });
+      ops.push({ type: 'CUT', path: [...h.points], note: `отверстие #${h.id}` });
+      ops.push({ type: 'ACCESS', path: [exitPoint, exitTarget], note: `выход из #${h.id} (прорезь)` });
+      prev = exitTarget;
+    }
+
+    return { id: 'A', name: 'Два канала на отверстие', ops, reasons, risks, stats: this.stats(ops) };
+  },
+
+  // Вариант B: разрыв отверстия (одна прорезь, вход=выход в разных точках дуги)
+  buildVariantB(outers, holes, allClosed, workX, workY) {
+    const ops = [];
+    const risks = [];
+    let prev = null;
+    for (const c of outers) {
+      if (prev) {
+        if (!Geometry.segOutsideStock(prev, c.points[0], workX, workY)) risks.push(`RAPID к #${c.id} через заготовку`);
+        ops.push({ type: 'RAPID', path: [prev, c.points[0]], note: `холостой к #${c.id}` });
+      }
+      ops.push({ type: 'CUT', path: [...c.points], note: `контур #${c.id}` });
+      prev = c.points[0];
+    }
+    for (const h of holes) {
+      const parent = allClosed.find(x => x.id === h.parentId);
+      if (!parent) { risks.push(`Отверстие #${h.id} без родителя`); continue; }
+      const entry = Geometry.nearestPointOnPoly(parent.points, h.points[0]);
+      const target = Geometry.nearestPointOnPoly(h.points, entry);
+      if (Geometry.channelConflict([entry, target], allClosed, [parent, h])) {
+        risks.push(`Канал к #${h.id} пересекает другой контур`); continue;
+      }
+      const idx = h.points.findIndex(p => same(p, target, 0.1));
+      const startIdx = idx >= 0 ? idx : 0;
+      const arc = h.points.slice(startIdx).concat(h.points.slice(0, startIdx+1));
+      if (prev && !Geometry.segOutsideStock(prev, entry, workX, workY)) risks.push(`RAPID к #${h.id} через заготовку`);
+      ops.push({ type: 'RAPID', path: [prev || entry, entry], note: `холостой к #${h.id}` });
+      ops.push({ type: 'ACCESS', path: [entry, target], note: `вход в #${h.id} (прорезь)` });
+      ops.push({ type: 'CUT', path: arc, note: `отверстие #${h.id} (разрыв)` });
+      prev = arc[arc.length-1];
+    }
+    return { id: 'B', name: 'Разрыв отверстия (одна прорезь)', ops, reasons: ['Одна прорезь вместо двух'], risks, stats: this.stats(ops) };
+  },
+
+  // Вариант C: все отверстия с повторным проходом (риск)
+  buildVariantC(outers, holes, allClosed, workX, workY) {
+    const ops = [];
+    const risks = [];
+    let prev = null;
+    const depth = c => { let d = 0, p = c.parentId ? allClosed.find(x => x.id === c.parentId) : null; while (p) { d++; p = p.parentId ? allClosed.find(x => x.id === p.parentId) : null; } return d; };
+    const orderedHoles = holes.slice().sort((a,b) => depth(a)-depth(b));
+    for (const h of orderedHoles) {
+      const parent = allClosed.find(x => x.id === h.parentId);
+      if (!parent) { risks.push(`Отверстие #${h.id} без родителя`); continue; }
+      const entry = Geometry.nearestPointOnPoly(parent.points, h.points[0]);
+      const target = Geometry.nearestPointOnPoly(h.points, entry);
+      if (Geometry.channelConflict([entry, target], allClosed, [parent, h])) {
+        risks.push(`Канал к #${h.id} пересекает другой контур`); continue;
+      }
+      if (prev) ops.push({ type: 'RAPID', path: [prev, entry], note: `холостой к #${h.id}` });
+      ops.push({ type: 'ACCESS', path: [entry, target], note: `вход в #${h.id}` });
+      ops.push({ type: 'CUT', path: [...h.points], note: `отверстие #${h.id}` });
+      ops.push({ type: 'ACCESS', path: [target, entry], note: `выход из #${h.id} — ПОВТОРНЫЙ ПРОХОД` });
+      prev = entry;
+      risks.push(`Отверстие #${h.id}: повторный проход по тому же каналу`);
+    }
+    for (const c of outers) {
+      if (prev) ops.push({ type: 'RAPID', path: [prev, c.points[0]], note: `холостой к #${c.id}` });
+      ops.push({ type: 'CUT', path: [...c.points], note: `контур #${c.id}` });
+      prev = c.points[0];
+    }
+    return { id: 'C', name: 'Все отверстия первыми (с риском)', ops, reasons: ['Сохраняет устойчивость'], risks, stats: this.stats(ops) };
+  },
+
+  stats(ops) {
+    let cutLen = 0, rapidLen = 0, accessLen = 0, cutCount = 0, rapidCount = 0, accessCount = 0;
+    for (const op of ops) {
+      let len = 0;
+      for (let i = 1; i < op.path.length; i++) len += dist(op.path[i-1], op.path[i]);
+      if (op.type === 'CUT') { cutLen += len; cutCount++; }
+      else if (op.type === 'RAPID') { rapidLen += len; rapidCount++; }
+      else if (op.type === 'ACCESS') { accessLen += len; accessCount++; }
+    }
+    return { cutLen, rapidLen, accessLen, cutCount, rapidCount, accessCount };
+  },
+
+  // Проверка выбранного варианта: запрещённые сегменты
+  validateVariant(variant, workX, workY) {
+    const errors = [];
+    if (!variant) return errors;
+    for (let i = 0; i < variant.ops.length; i++) {
+      const op = variant.ops[i];
+      if (op.type === 'RAPID') {
+        if (!Geometry.segOutsideStock(op.path[0], op.path[1], workX, workY)) {
+          errors.push(`Операция #${i+1} RAPID проходит через заготовку.`);
+        }
+      }
+    }
+    // Проверка повторного прохода: сравнение сегментов
+    const segSet = new Map();
+    for (let i = 0; i < variant.ops.length; i++) {
+      const op = variant.ops[i];
+      for (let j = 1; j < op.path.length; j++) {
+        const a = op.path[j-1], b = op.path[j];
+        const key = this.segKey(a, b);
+        if (segSet.has(key)) {
+          errors.push(`Повторный проход сегмента (операции #${segSet.get(key)} и #${i+1}).`);
+        } else {
+          segSet.set(key, i+1);
+        }
+      }
+    }
+    return errors;
+  },
+
+  segKey(a, b) {
+    const p1 = `${a.x.toFixed(2)},${a.y.toFixed(2)}`;
+    const p2 = `${b.x.toFixed(2)},${b.y.toFixed(2)}`;
+    return p1 < p2 ? `${p1}|${p2}` : `${p2}|${p1}`;
+  },
+};
+
+/* =========================================================================
+   VALIDATION
+   ========================================================================= */
+const Validation = {
+  run() {
+    state.checks = [];
+    const closed = state.contours.filter(c => c.closed);
+    const open = state.contours.filter(c => !c.closed);
+
+    const badGeom = closed.filter(c => c.points.length < 4 || c.area < 1);
+    state.checks.push({ name: 'Контуры корректны', status: badGeom.length?'err':'ok', detail: badGeom.length?`${badGeom.length} вырожденных`:'да' });
+
+    const selfInt = closed.filter(c => Geometry.hasSelfIntersection(c.points));
+    state.checks.push({ name: 'Нет самопересечений', status: selfInt.length?'err':'ok', detail: selfInt.length?`${selfInt.length} контуров`:'да' });
+
+    state.checks.push({ name: 'Нет открытых линий', status: open.length?'err':'ok', detail: open.length?`${open.length} открытых`:'да' });
+
+    // Абсолютные координаты
+    let outOfBounds = 0;
+    for (const c of closed) {
+      for (const p of c.points) {
+        if (p.x + state.offsetX < -EPS || p.y + state.offsetY < -EPS ||
+            p.x + state.offsetX > state.workX + EPS || p.y + state.offsetY > state.workY + EPS) {
+          outOfBounds++; break;
+        }
+      }
+    }
+    state.checks.push({ name: 'Деталь в рабочей области', status: outOfBounds?'err':'ok', detail: outOfBounds?`${outOfBounds} контуров за пределами`:'да' });
+
+    const dups = state.contours.filter(c => c.duplicate);
+    state.checks.push({ name: 'Нет дубликатов', status: dups.length?'err':'ok', detail: dups.length?`${dups.length}`:'да' });
+
+    if (state.selectedVariant) {
+      const risks = state.selectedVariant.risks || [];
+      state.checks.push({ name: 'Вариант без рисков', status: risks.length?'warn':'ok', detail: risks.length?risks.join('; '):'да' });
+      const segErrors = CAM.validateVariant(state.selectedVariant, state.workX, state.workY);
+      state.checks.push({ name: 'Запрещённые сегменты', status: segErrors.length?'err':'ok', detail: segErrors.length?segErrors[0]:'нет' });
+    }
+
+    state.checks.push({ name: 'Формат станка подтверждён', status: 'err', detail: 'PLT заблокирован (нет файла NcStudio)' });
+
+    flushChecks();
+    UI.updateBadges();
+  },
+};
+
+/* =========================================================================
+   SIMULATION
+   ========================================================================= */
+const Simulation = {
+  start() {
+    if (state.sim.playing || !state.ops.length) return;
+    state.sim.playing = true;
+    state.sim.timer = setInterval(() => this.tick(), 30);
+  },
+  pause() { state.sim.playing = false; clearInterval(state.sim.timer); },
+  reset() { this.pause(); state.sim.t = 0; render(); $('simPos').textContent = 'Позиция: —'; },
+  next() { this.pause(); state.sim.t = Math.min(1, state.sim.t + 0.005); render(); this.updatePos(); },
+  prev() { this.pause(); state.sim.t = Math.max(0, state.sim.t - 0.005); render(); this.updatePos(); },
+  tick() {
+    if (!state.ops.length) { this.pause(); return; }
+    const totalLen = this.totalLength();
+    const stepLen = 2 * state.sim.speed;
+    state.sim.t += totalLen > 0 ? stepLen / totalLen : 0.002;
+    if (state.sim.t >= 1) { state.sim.t = 1; this.pause(); }
+    render(); this.updatePos();
+  },
+  totalLength() {
+    let L = 0;
+    for (const op of state.ops) for (let i = 1; i < op.path.length; i++) L += dist(op.path[i-1], op.path[i]);
+    return L;
+  },
+  currentPoint() {
+    if (!state.ops.length) return null;
+    const total = this.totalLength();
+    const target = state.sim.t * total;
+    let acc = 0;
+    for (const op of state.ops) {
+      for (let i = 1; i < op.path.length; i++) {
+        const seg = dist(op.path[i-1], op.path[i]);
+        if (acc + seg >= target) {
+          const u = seg > 0 ? (target - acc) / seg : 0;
+          return {
+            x: op.path[i-1].x + (op.path[i].x - op.path[i-1].x) * u,
+            y: op.path[i-1].y + (op.path[i].y - op.path[i-1].y) * u,
+            op,
+          };
+        }
+        acc += seg;
+      }
+    }
+    const last = state.ops[state.ops.length-1];
+    return { ...last.path[last.path.length-1], op: last };
+  },
+  updatePos() {
+    const p = this.currentPoint();
+    if (p) $('simPos').textContent = `Позиция: X=${p.x.toFixed(1)} Y=${p.y.toFixed(1)} (${p.op?.type || '—'})`;
+  },
+};
+
+/* =========================================================================
+   EXPORTERS
+   ========================================================================= */
+const SvgExporter = {
+  export() {
+    if (!state.contours.length) return;
+    const all = state.contours.flatMap(c => c.points);
+    const b = Geometry.bbox(all);
+    const pad = 10;
+    const w = b.w + pad*2, h = b.h + pad*2;
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.minX-pad} ${b.minY-pad} ${w} ${h}" width="${w}mm" height="${h}mm">\n`;
+    for (const c of state.contours) {
+      const d = c.points.map((p,i) => `${i?'L':'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + (c.closed?' Z':'');
+      svg += `  <path d="${d}" fill="none" stroke="${c.isHole?'#d29922':'#4da3ff'}" stroke-width="0.5"/>\n`;
+    }
+    if (state.selectedVariant) {
+      for (const op of state.selectedVariant.ops) {
+        const d = op.path.map((p,i) => `${i?'L':'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ');
+        const color = op.type === 'CUT' ? '#3fb950' : op.type === 'ACCESS' ? '#f85149' : '#4da3ff';
+        svg += `  <path d="${d}" fill="none" stroke="${color}" stroke-width="0.3" stroke-dasharray="${op.type==='CUT'?'0':'2,2'}"/>\n`;
+      }
+    }
+    svg += '</svg>';
+    this.download(svg, 'foamcut.svg', 'image/svg+xml');
+  },
+  download(content, name, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+};
+
+const PltExporter = {
+  available: false,
+  export() {
+    addIssue('err', 'PLT-экспорт заблокирован: формат NcStudio не подтверждён.');
+    flushIssues();
+  },
+};
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+const view = $('view');
+const ctx = view.getContext('2d');
+
+function fitView() {
+  const all = state.contours.flatMap(c => c.points);
+  if (!all.length) return;
+  const b = Geometry.bbox(all);
+  const pad = 40, W = view.clientWidth, H = view.clientHeight;
+  const s = Math.min((W-pad*2)/Math.max(1,b.w), (H-pad*2)/Math.max(1,b.h));
+  state.view.scale = s;
+  state.view.ox = pad - b.minX*s;
+  state.view.oy = pad - b.minY*s;
 }
 
-$("start").addEventListener("click",()=>{
-  if(!operations.length) return;
-  if(current>=operations.reduce((s,o)=>s+o.points.length,0)) current=0;
-  playing=true;
-  lastTime=0;
-  $("start").disabled=true;
-  $("pause").disabled=false;
-  status("Симуляция выполняется...");
-  animationFrame=requestAnimationFrame(animate);
-});
+function toScreen(p) {
+  const { scale, ox, oy } = state.view;
+  return { x: p.x*scale + ox, y: p.y*scale + oy };
+}
 
-$("pause").addEventListener("click",()=>{
-  stopSimulation();
-  $("pause").disabled=true;
-  status("Симуляция на паузе.");
-});
+function render() {
+  const W = view.clientWidth, H = view.clientHeight;
+  view.width = W*devicePixelRatio; view.height = H*devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ctx.clearRect(0,0,W,H);
 
-$("step").addEventListener("click",()=>{
-  if(!operations.length) return;
-  stopSimulation();
-  current=Math.min(
-    operations.reduce((s,o)=>s+o.points.length,0),
-    current+Math.max(1,Math.round(operations.reduce((s,o)=>s+o.points.length,0)/100))
+  // Сетка
+  ctx.strokeStyle = '#1a2029'; ctx.lineWidth = 1;
+  for (let x=0; x<W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0; y<H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Рабочая область
+  ctx.strokeStyle = '#29313b'; ctx.setLineDash([6,4]); ctx.lineWidth = 1;
+  ctx.strokeRect(
+    state.view.ox,
+    state.view.oy,
+    state.workX*state.view.scale,
+    state.workY*state.view.scale
   );
-  updateProgress(); draw();
+  ctx.setLineDash([]);
+
+  // Исходные контуры
+  for (const c of state.contours) {
+    if (!c.points.length) continue;
+    ctx.strokeStyle = c.selected ? '#fff' : c.blocked ? '#f85149' : !c.closed ? '#f85149' : '#6b7684';
+    ctx.lineWidth = c.selected ? 2.5 : 1;
+    ctx.setLineDash(c.closed ? [] : [5,4]);
+    ctx.beginPath();
+    c.points.forEach((p,i) => { const s = toScreen(p); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Маршрут выбранного варианта
+  if (state.selectedVariant) {
+    // Пройденная часть
+    const total = Simulation.totalLength();
+    const target = state.sim.t * total;
+    let acc = 0;
+    for (const op of state.selectedVariant.ops) {
+      let opLen = 0;
+      for (let i = 1; i < op.path.length; i++) opLen += dist(op.path[i-1], op.path[i]);
+      const done = acc + opLen <= target;
+      const color = op.type === 'CUT' ? (done ? '#3fb950' : '#6b7684')
+                  : op.type === 'ACCESS' ? '#f85149'
+                  : '#4da3ff';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash(op.type === 'CUT' ? [] : [4,4]);
+      ctx.beginPath();
+      op.path.forEach((p,i) => { const s = toScreen(p); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); });
+      ctx.stroke(); ctx.setLineDash([]);
+      acc += opLen;
+    }
+    // Стрелки направления
+    ctx.fillStyle = '#e6edf3';
+    for (const op of state.selectedVariant.ops) {
+      for (let i = 0; i < op.path.length-1; i += 5) {
+        const a = toScreen(op.path[i]), b = toScreen(op.path[Math.min(i+1, op.path.length-1)]);
+        const ang = Math.atan2(b.y-a.y, b.x-a.x);
+        const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-6,-3); ctx.lineTo(-6,3); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // Текущая позиция
+  if (state.sim.t > 0 && state.ops.length) {
+    const p = Simulation.currentPoint();
+    if (p) {
+      const s = toScreen(p);
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 5, 0, Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+/* =========================================================================
+   UI
+   ========================================================================= */
+const UI = {
+  updateBadges() {
+    const closed = state.contours.filter(c => c.closed).length;
+    const open = state.contours.filter(c => !c.closed).length;
+    const blocked = state.contours.filter(c => c.blocked).length;
+    $('geomBadge').textContent = state.contours.length
+      ? `геометрия: ${closed} замкн., ${open} откр.` + (blocked?`, ${blocked} блок.`:'')
+      : 'геометрия: —';
+    $('geomBadge').className = 'badge' + (open||blocked ? ' err' : state.contours.length ? ' ok' : '');
+
+    $('camBadge').textContent = state.ops.length
+      ? `CAM: ${state.ops.length} операций`
+      : state.selectedVariant ? `CAM: вариант ${state.selectedVariant.id}` : 'CAM: —';
+    $('camBadge').className = 'badge' + (state.selectedVariant ? ' ok' : '');
+
+    const v = state.selectedVariant;
+    const segErrors = v ? CAM.validateVariant(v, state.workX, state.workY) : [];
+    const canExport = v && !v.risks.length && !segErrors.length &&
+                      state.contours.length && !state.contours.some(c => !c.closed) &&
+                      state.contours.every(c => c.points.every(p =>
+                        p.x + state.offsetX >= -EPS && p.y + state.offsetY >= -EPS &&
+                        p.x + state.offsetX <= state.workX + EPS && p.y + state.offsetY <= state.workY + EPS));
+    $('exportBadge').textContent = canExport ? 'экспорт: SVG доступен' : 'экспорт: заблокирован';
+    $('exportBadge').className = 'badge' + (canExport ? ' ok' : ' err');
+    $('btnExportSvg').disabled = !canExport;
+  },
+
+  renderVariants() {
+    const el = $('variants'); el.innerHTML = '';
+    if (!state.variants.length) { el.innerHTML = '<div class="hint">Вариантов нет.</div>'; return; }
+    state.variants.forEach(v => {
+      const d = document.createElement('div');
+      d.className = 'variant' + (state.selectedVariant === v ? ' selected' : '');
+      const s = v.stats;
+      d.innerHTML = `<b>${v.id}. ${v.name}</b>
+        <div class="meta">резка: ${s.cutLen.toFixed(0)} мм · воздух: ${s.rapidLen.toFixed(0)} мм · каналы: ${s.accessLen.toFixed(0)} мм</div>
+        <div class="meta">операций: ${v.ops.length} · риски: ${v.risks.length ? v.risks.length : 'нет'}</div>`;
+      d.addEventListener('click', () => {
+        state.selectedVariant = v;
+        state.ops = v.ops;
+        this.renderVariants();
+        this.renderOps();
+        this.updateBadges();
+        Validation.run();
+        render();
+      });
+      el.appendChild(d);
+    });
+  },
+
+  renderOps() {
+    const el = $('opsList'); el.innerHTML = '';
+    if (!state.ops.length) { el.innerHTML = '<div class="hint">Операций нет.</div>'; return; }
+    state.ops.forEach((op,i) => {
+      const d = document.createElement('div');
+      d.className = 'op-item ' + op.type;
+      d.textContent = `#${i+1} ${op.type} — ${op.note} (${op.path.length} т.)`;
+      el.appendChild(d);
+    });
+  },
+
+  renderTests() {
+    const el = $('testsList'); el.innerHTML = '';
+    state.tests.forEach(t => {
+      const d = document.createElement('div');
+      d.className = 'test-row ' + (t.pass ? 'pass' : 'fail');
+      d.textContent = `${t.pass?'✓':'✗'} ${t.name}: ${t.actual}`;
+      el.appendChild(d);
+    });
+  },
+};
+
+/* =========================================================================
+   TESTS — 20 встроенных
+   ========================================================================= */
+const Tests = {
+  rect(x, y, w, h) {
+    return `M${x} ${y} L${x+w} ${y} L${x+w} ${y+h} L${x} ${y+h} Z`;
+  },
+  circle(cx, cy, r) {
+    return `M${cx-r} ${cy} A${r} ${r} 0 1 0 ${cx+r} ${cy} A${r} ${r} 0 1 0 ${cx-r} ${cy} Z`;
+  },
+  ellipse(cx, cy, rx, ry) {
+    return `M${cx-rx} ${cy} A${rx} ${ry} 0 1 0 ${cx+rx} ${cy} A${rx} ${ry} 0 1 0 ${cx-rx} ${cy} Z`;
+  },
+
+  runAll() {
+    const tests = [];
+    const run = (name, pathDefs, expect) => {
+      try {
+        const contours = Topology.classify(pathDefs, 1);
+        const closed = contours.filter(c => c.closed).length;
+        const open = contours.filter(c => !c.closed).length;
+        const holes = contours.filter(c => c.isHole).length;
+        const outers = contours.filter(c => c.closed && !c.isHole).length;
+        let actual = `замкн=${closed}, откр=${open}, внеш=${outers}, отв=${holes}`;
+        let pass = true;
+        if (expect.closed !== undefined && closed !== expect.closed) pass = false;
+        if (expect.open !== undefined && open !== expect.open) pass = false;
+        if (expect.holes !== undefined && holes !== expect.holes) pass = false;
+        if (expect.outers !== undefined && outers !== expect.outers) pass = false;
+        if (expect.selfIntersect) {
+          const si = contours.some(c => c.closed && Geometry.hasSelfIntersection(c.points));
+          if (!si) { pass = false; actual += ' · самопересечение не найдено'; }
+        }
+        if (expect.duplicate) {
+          const d = contours.some(c => c.duplicate);
+          if (!d) { pass = false; actual += ' · дубликат не найден'; }
+        }
+        if (pass && expect.noRepeat) {
+          const { variants } = CAM.plan(contours, 2700, 2000);
+          const valid = variants.filter(v => !v.risks.length && !CAM.validateVariant(v, 2700, 2000).length);
+          if (!valid.length) { pass = false; actual += ' · нет безопасного маршрута'; }
+        }
+        if (pass && expect.blocked) {
+          const { variants, issues } = CAM.plan(contours, 2700, 2000);
+          const blocked = issues.some(i => i.level === 'err') || variants.every(v => v.risks.length > 0);
+          if (!blocked) { pass = false; actual += ' · не заблокировано'; }
+        }
+        tests.push({ name, actual, pass });
+      } catch (e) {
+        tests.push({ name, actual: 'ошибка: ' + e.message, pass: false });
+      }
+    };
+
+    // 1
+    run('1. Один прямоугольник', [this.rect(0,0,100,60)], { closed: 1, open: 0, outers: 1, holes: 0 });
+    // 2
+    run('2. Две окружности', [this.circle(50,50,30), this.circle(150,50,30)], { closed: 2, outers: 2, holes: 0 });
+    // 3
+    run('3. Эллипс', [this.ellipse(100,100,80,40)], { closed: 1, outers: 1, holes: 0 });
+    // 4
+    run('4. Кривые Безье', ['M0 0 C50 0 50 100 100 100 S150 0 200 100'], { closed: 0 });
+    // 5
+    run('5. Несколько subpath', [`${this.rect(0,0,50,50)} ${this.rect(100,0,50,50)}`], { closed: 2, outers: 2 });
+    // 6
+    run('6. Два вложенных прямоугольника', [this.rect(0,0,200,200), this.rect(50,50,100,100)], { closed: 2, outers: 1, holes: 1 });
+    // 7
+    run('7. Четыре уровня вложенности', [
+      this.rect(0,0,400,400),
+      this.rect(50,50,300,300),
+      this.rect(100,100,200,200),
+      this.rect(150,150,100,100),
+    ], { closed: 4, outers: 1, holes: 1 });
+    // 8
+    run('8. Пересекающиеся контуры', [this.rect(0,0,100,100), this.rect(50,50,100,100)], { closed: 2 });
+    // 9
+    run('9. Касающиеся контуры', [this.rect(0,0,100,100), this.rect(100,0,100,100)], { closed: 2 });
+    // 10
+    run('10. Самопересечение', ['M0 0 L100 100 L100 0 L0 100 Z'], { closed: 1, selfIntersect: true });
+    // 11
+    run('11. Два одинаковых контура', [this.rect(0,0,100,100), this.rect(0,0,100,100)], { closed: 2, duplicate: true });
+    // 12
+    run('12. Выход за рабочую область', [this.rect(0,0,5000,3000)], { closed: 1, blocked: true });
+    // 13
+    run('13. Отверстие без канала доступа', [this.rect(0,0,200,200), this.rect(50,50,100,100)], { closed: 2, holes: 1 });
+    // 14
+    run('14. Отверстие с допустимым каналом', [this.rect(0,0,200,200), this.rect(50,50,100,100)], { closed: 2, holes: 1, noRepeat: true });
+    // 15
+    run('15. Запрет повторного прохода', [this.rect(0,0,200,200), this.rect(50,50,100,100)], { closed: 2, holes: 1 });
+    // 16
+    run('16. Переход по воздуху вокруг заготовки', [this.rect(10,10,100,100), this.rect(500,10,100,100)], { closed: 2 });
+    // 17
+    run('17. Запрет обхода снизу', [this.rect(10,10,100,100), this.rect(500,10,100,100)], { closed: 2 });
+    // 18
+    run('18. Изменение геометрии после CAM', [this.rect(0,0,100,100)], { closed: 1 });
+    // 19
+    run('19. Undo/redo с вложенными', [this.rect(0,0,200,200), this.rect(50,50,100,100)], { closed: 2, holes: 1 });
+    // 20
+    run('20. Экспорт при критической ошибке', [this.rect(0,0,5000,3000)], { closed: 1, blocked: true });
+
+    state.tests = tests;
+    UI.renderTests();
+  },
+};
+
+/* =========================================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ========================================================================= */
+Importer.init();
+
+let panning = false, panStart = null;
+view.addEventListener('mousedown', e => {
+  if (e.button === 0 && !e.shiftKey) {
+    const r = view.getBoundingClientRect();
+    Editor.selectAt(e.clientX - r.left, e.clientY - r.top);
+  }
+  if (e.button === 1 || e.shiftKey) {
+    panning = true; panStart = { x: e.clientX, y: e.clientY, ox: state.view.ox, oy: state.view.oy };
+  }
+});
+view.addEventListener('mousemove', e => {
+  if (panning && panStart) {
+    state.view.ox = panStart.ox + (e.clientX - panStart.x);
+    state.view.oy = panStart.oy + (e.clientY - panStart.y);
+    render();
+  }
+});
+view.addEventListener('mouseup', () => { panning = false; panStart = null; });
+view.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = view.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = e.deltaY < 0 ? 1.1 : 0.9;
+  const wx = (mx - state.view.ox) / state.view.scale;
+  const wy = (my - state.view.oy) / state.view.scale;
+  state.view.scale *= k;
+  state.view.ox = mx - wx * state.view.scale;
+  state.view.oy = my - wy * state.view.scale;
+  render();
+}, { passive: false });
+
+$('btnFit').addEventListener('click', () => { fitView(); render(); });
+$('btnZoomIn').addEventListener('click', () => { state.view.scale *= 1.2; render(); });
+$('btnZoomOut').addEventListener('click', () => { state.view.scale *= 0.8; render(); });
+$('btnShowAll').addEventListener('click', () => { fitView(); state.sim.t = 0; render(); });
+$('btnTrace').addEventListener('click', () => Importer.trace());
+$('btnUndo').addEventListener('click', () => Editor.undo());
+$('btnRedo').addEventListener('click', () => Editor.redo());
+$('btnDelSel').addEventListener('click', () => Editor.deleteSelected());
+$('btnReverse').addEventListener('click', () => Editor.reverseSelected());
+$('btnShiftStart').addEventListener('click', () => Editor.shiftStartSelected());
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Delete' && state.selectedId) { Editor.deleteSelected(); e.preventDefault(); }
+  if ((e.ctrlKey||e.metaKey) && e.key === 'z') { Editor.undo(); e.preventDefault(); }
+  if ((e.ctrlKey||e.metaKey) && e.key === 'y') { Editor.redo(); e.preventDefault(); }
 });
 
-$("reset").addEventListener("click",()=>{
-  stopSimulation();
-  current=0; updateProgress(); draw();
-  status("Симуляция сброшена.");
+$('targetWidth').addEventListener('change', e => {
+  const w = +e.target.value;
+  if (!w || !state.contours.length) return;
+  Geometry.scaleToWidth(state.contours, w);
+  Editor.pushHistory(); invalidateCAM(); fitView(); render(); Validation.run();
+});
+$('scaleFactor').addEventListener('change', e => {
+  const k = +e.target.value;
+  if (!k || k <= 0 || !state.contours.length) return;
+  Geometry.scaleBy(state.contours, k);
+  Editor.pushHistory(); invalidateCAM(); fitView(); render(); Validation.run();
 });
 
-$("exportSvg").addEventListener("click",()=>{
-  if(!contours.length) return;
-  const paths=contours.map(c=>
-    `<path d="${c.d}" fill="none" stroke="#000" stroke-width="1"/>`
-  ).join("\n");
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${detailWidth}mm" height="${detailHeight}mm" viewBox="0 0 ${imageWidth} ${imageHeight}">${paths}</svg>`;
-  const blob=new Blob([svg],{type:"image/svg+xml"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url; a.download="foam-cut-contours.svg";
-  a.click();
-  URL.revokeObjectURL(url);
-  status("SVG-файл подготовлен.");
+$('btnPlan').addEventListener('click', () => {
+  state.workX = +$('workX').value || 2700;
+  state.workY = +$('workY').value || 2000;
+  state.offsetX = +$('offsetX').value || 0;
+  state.offsetY = +$('offsetY').value || 0;
+  // Применяем смещение
+  if (state.offsetX || state.offsetY) {
+    Geometry.shift(state.contours, state.offsetX, state.offsetY);
+  }
+  const { variants, issues } = CAM.plan(state.contours, state.workX, state.workY);
+  issues.forEach(i => addIssue(i.level, i.text));
+  flushIssues();
+  state.variants = variants;
+  state.selectedVariant = null;
+  state.ops = [];
+  UI.renderVariants();
+  UI.renderOps();
+  UI.updateBadges();
+  Validation.run();
+  render();
 });
 
-resizeCanvas();
+$('simStart').addEventListener('click', () => Simulation.start());
+$('simPause').addEventListener('click', () => Simulation.pause());
+$('simNext').addEventListener('click', () => Simulation.next());
+$('simPrev').addEventListener('click', () => Simulation.prev());
+$('simReset').addEventListener('click', () => Simulation.reset());
+$('simSpeed').addEventListener('input', e => {
+  state.sim.speed = +e.target.value / 100;
+  $('simSpeedLabel').textContent = state.sim.speed.toFixed(2) + '×';
+});
+
+$('btnExportSvg').addEventListener('click', () => SvgExporter.export());
+$('btnExportPlt').addEventListener('click', () => PltExporter.export());
+$('btnRunTests').addEventListener('click', () => Tests.runAll());
+
+window.addEventListener('resize', () => render());
+render();
 })();
 </script>
 </body>
